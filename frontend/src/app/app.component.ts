@@ -11,6 +11,7 @@ interface ActivityEntry { id: number; message: string; time: string; }
   selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule],
   template: `
     <div class="shell" [class.compact]="compactMode">
+      <section class="auth-screen" *ngIf="!isAuthenticated"><form class="auth-card" (ngSubmit)="submitAuth()"><p class="eyebrow">TASKFLOW</p><h1>{{ authRegister ? 'Create your account' : 'Welcome back' }}</h1><label>Email<input name="authEmail" type="email" [(ngModel)]="authEmail" required maxlength="254" autocomplete="email"></label><label>Password<input name="authPassword" type="password" [(ngModel)]="authPassword" required minlength="12" maxlength="72" autocomplete="current-password"></label><p class="error" role="alert" *ngIf="authError">{{ authError }}</p><button class="primary" type="submit" [disabled]="authBusy">{{ authBusy ? 'Please wait…' : (authRegister ? 'Register' : 'Sign in') }}</button><button class="auth-switch" type="button" (click)="authRegister = !authRegister; authError = ''">{{ authRegister ? 'Already registered? Sign in' : 'Create an account' }}</button></form></section>
       <header class="topbar">
         <a class="brand" href="#board" (click)="$event.preventDefault(); setView('board')"><span class="brand-mark">t</span><span>task<span>flow</span></span></a>
         <nav class="main-nav" aria-label="Taskflow workspace">
@@ -18,6 +19,7 @@ interface ActivityEntry { id: number; message: string; time: string; }
           <button type="button" [class.active]="activeView === 'activity'" [attr.aria-current]="activeView === 'activity' ? 'page' : null" (click)="setView('activity')"><span aria-hidden="true">◷</span> Activity <span class="activity-count" *ngIf="activity.length">{{ activity.length }}</span></button>
           <button type="button" class="nav-settings" aria-label="Board settings" (click)="settingsOpen = true"><span aria-hidden="true">⚙</span><span class="settings-label">Settings</span></button>
         </nav>
+        <button class="nav-settings" type="button" (click)="logout()">Sign out</button>
         <button class="primary new-task" type="button" (click)="openCreate()"><span aria-hidden="true">＋</span> New task</button>
       </header>
 
@@ -68,14 +70,17 @@ export class AppComponent implements OnInit {
   settingsOpen = false;
   compactMode = false;
   saving = false;
-  updatingTasks = new Set<number>();
+  updatingTasks = new Set<string>();
   deletingTask = false;
   pendingDelete: TaskItem | null = null;
   activity: ActivityEntry[] = [];
   private activityId = 0;
   draft = { title: '', description: '', assignee: '', priority: 'MEDIUM' as TaskPriority, dueDate: '' };
 
-  ngOnInit(): void { this.load(); }
+  isAuthenticated = !!sessionStorage.getItem('task-token');authRegister=false;authBusy=false;authEmail='';authPassword='';authError='';
+  ngOnInit(): void { if (this.isAuthenticated) this.load(); }
+  submitAuth(): void { this.authBusy=true;this.authError='';this.tasksApi.authenticate(this.authEmail.trim(),this.authPassword,this.authRegister).subscribe({next:r=>{sessionStorage.setItem('task-token',r.token);this.isAuthenticated=true;this.authPassword='';this.load();},error:e=>{this.authError=e.status===429?'Too many attempts. Wait a minute and retry.':e.status===409?'An account already uses that email. Try signing in.':'Could not authenticate. Check your email and password.';this.authBusy=false;}}); }
+  logout(): void {sessionStorage.removeItem('task-token');this.isAuthenticated=false;this.tasks=[];}
   get visibleTasks(): TaskItem[] {
     const q = this.query.trim().toLowerCase();
     return this.tasks.filter(task => (this.filter === 'ALL' || task.status === this.filter) && (!q || `${task.title} ${task.assignee} ${task.description ?? ''}`.toLowerCase().includes(q)));
@@ -83,7 +88,7 @@ export class AppComponent implements OnInit {
   get openCount(): number { return this.tasks.filter(task => task.status !== 'DONE').length; }
   get inProgressCount(): number { return this.tasks.filter(task => task.status === 'IN_PROGRESS').length; }
   get doneCount(): number { return this.tasks.filter(task => task.status === 'DONE').length; }
-  load(): void { this.tasksApi.list().subscribe({ next: items => { this.tasks = items; this.error = ''; }, error: () => this.error = 'Could not reach the task API. Start the backend and try again.' }); }
+  load(): void { this.tasksApi.list().subscribe({ next: items => { this.tasks = items; this.error = ''; }, error: e => { if(e.status===401){this.logout();this.authError='Your session expired. Sign in again.';}else this.error = 'Could not reach the task API. Start the backend and try again.'; } }); }
   setView(view: TaskView): void { this.activeView = view; }
   tasksFor(status: TaskStatus): TaskItem[] { return this.visibleTasks.filter(task => task.status === status); }
   nextStatus(status: TaskStatus): TaskStatus { return status === 'TODO' ? 'IN_PROGRESS' : status === 'IN_PROGRESS' ? 'DONE' : 'TODO'; }

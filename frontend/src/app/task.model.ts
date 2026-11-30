@@ -1,7 +1,7 @@
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 export interface TaskItem {
-  id: number;
+  id: string;
   title: string;
   description: string | null;
   assignee: string;

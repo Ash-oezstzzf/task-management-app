@@ -2,6 +2,7 @@ package dev.portfolio.tasks;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,25 +24,25 @@ public class TaskController {
     @GetMapping public List<TaskItem> list(@RequestParam(required = false) TaskStatus status) {
         return status == null ? repository.findAll() : repository.findByStatus(status);
     }
-    @GetMapping("/{id}") public TaskItem get(@PathVariable Long id) { return find(id); }
+    @GetMapping("/{id}") public TaskItem get(@PathVariable UUID id) { return find(id); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED) public TaskItem create(@Valid @RequestBody TaskItem task) {
         return repository.save(task);
     }
-    @PutMapping("/{id}") public TaskItem replace(@PathVariable Long id, @Valid @RequestBody TaskItem input) {
+    @PutMapping("/{id}") public TaskItem replace(@PathVariable UUID id, @Valid @RequestBody TaskItem input) {
         TaskItem current = find(id);
         current.setTitle(input.getTitle()); current.setDescription(input.getDescription());
         current.setAssignee(input.getAssignee()); current.setPriority(input.getPriority());
         current.setDueDate(input.getDueDate()); current.setStatus(input.getStatus());
         return repository.save(current);
     }
-    @PatchMapping("/{id}/status") public TaskItem changeStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdate update) {
+    @PatchMapping("/{id}/status") public TaskItem changeStatus(@PathVariable UUID id, @Valid @RequestBody StatusUpdate update) {
         TaskItem task = find(id); task.setStatus(update.status()); return repository.save(task);
     }
-    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void delete(@PathVariable Long id) {
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void delete(@PathVariable UUID id) {
         repository.delete(find(id));
     }
-    private TaskItem find(Long id) {
-        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found"));
+    private TaskItem find(UUID id) {
+        return repository.findByPublicId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found"));
     }
     public record StatusUpdate(@jakarta.validation.constraints.NotNull TaskStatus status) { }
 }

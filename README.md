@@ -36,4 +36,4 @@ cd backend && mvn test
 cd frontend && npm test && npm run build
 ```
 
-Sample records should use synthetic names only. This demo intentionally does not implement authentication or team-level authorization.
+Sample records should use synthetic names only. Set `JWT_SECRET` and exact `CORS_ALLOWED_ORIGINS` in an untracked `.env` before starting the backend. UUIDs, login/register, user/admin roles, request limits, security headers, logs, indexes, and deployment/rollback steps are documented in [SECURITY.md](SECURITY.md) and [deploy/blue-green/README.md](deploy/blue-green/README.md).

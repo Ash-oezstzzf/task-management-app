@@ -11,21 +11,26 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest @AutoConfigureMockMvc
 class TaskApiTests {
     @Autowired MockMvc mvc;
     @Autowired TaskRepository repository;
-    @BeforeEach void clearDemoTasks() { repository.deleteAll(); }
+    String token;
+    @BeforeEach void clearDemoTasks() throws Exception { repository.deleteAll();MvcResult r=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"test-"+java.util.UUID.randomUUID()+"@example.test\",\"password\":\"correct-horse-battery\"}")).andExpect(status().isCreated()).andReturn();token=com.fasterxml.jackson.databind.json.JsonMapper.builder().build().readTree(r.getResponse().getContentAsString()).get("token").asText(); }
     @Test void createsAndListsTasksByStatus() throws Exception {
-        mvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/tasks").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"Prepare release\",\"description\":\"Review checklist\",\"assignee\":\"Sample User\",\"priority\":\"HIGH\",\"status\":\"TODO\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").isNumber());
-        mvc.perform(get("/api/tasks?status=TODO")).andExpect(status().isOk()).andExpect(jsonPath("$[0].title").value("Prepare release"));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").isString());
+        mvc.perform(get("/api/tasks?status=TODO").header("Authorization","Bearer "+token)).andExpect(status().isOk()).andExpect(jsonPath("$[0].title").value("Prepare release"));
     }
     @Test void rejectsBlankTaskTitle() throws Exception {
-        mvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/tasks").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\" \",\"assignee\":\"Sample User\"}"))
                 .andExpect(status().isBadRequest());
+    }
+    @Test void standardUserCannotOpenAdminAccountList() throws Exception {
+        mvc.perform(get("/api/admin/accounts").header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
     }
 }

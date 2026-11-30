@@ -46,3 +46,13 @@ Demonstrate a practical team workflow tool with a real Angular client and Spring
 - Public repository: https://github.com/Ash-oezstzzf/task-management-app
 - Latest PostgreSQL implementation commit pushed to `main`: `0fefcac`.
 - Local `.env` credentials and PostgreSQL data are excluded from the repository.
+
+## Security and deployment hardening — 2026-11-30
+
+- Added public UUID task identifiers while keeping existing numeric database primary keys and task rows. Flyway adds UUIDs and indexes without dropping stored data.
+- Added registration/login, BCrypt password hashing, signed one-hour bearer tokens, and `USER`/`ADMIN` roles. Public registration cannot grant `ADMIN`; `/api/admin/accounts` is admin-only and promotion requires database administrator access (see `SECURITY.md`).
+- Added configurable CORS, CSP/security headers, JSON 401/403/error responses, per-IP auth/API rate limits, field validation/control-character cleanup, request ID/access logs that omit bodies and credentials, and Actuator health.
+- Added Angular authentication screens, UUID client types, bearer headers, session expiry handling, and sign-out.
+- Added Docker Compose blue/green deployment and rollback scripts. This is a self-hosted template; it has not been deployed to a public host and needs TLS termination and monitoring configuration.
+- Validation: Angular compiler type/template check passed. Full Maven tests could not be rerun in this shell because `mvn` and `java` are not on its PATH. Migration and Docker Compose execution remain unverified locally.
+- No credentials, JWT secrets, personal information, or database files were added to Git.
