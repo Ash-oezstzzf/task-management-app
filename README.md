@@ -1,6 +1,6 @@
 # Taskflow: Team Task Management
 
-A full-stack task board for small teams. A compact dashboard gives a project lead a quick view of open, active, and completed work. Team members can add tasks, assign owners, set priorities and due dates, search, filter by status, move tasks through the workflow, and delete completed or obsolete work.
+A full-stack task board for small teams. A three-column board gives a project lead a quick view of open, active, and completed work. Team members can add tasks, assign owners, set priorities and due dates, search, filter by status, move tasks through the workflow, and delete completed or obsolete work. A session activity view records board changes, while settings toggle compact task cards.
 
 ## Stack
 
@@ -26,6 +26,8 @@ npm start
 ```
 
 The UI dev server needs an `/api` proxy to `http://localhost:8080`; see `proxy.conf.json`.
+
+The board uses a distinct navy and coral theme, with task cards arranged by workflow status. Activity lists changes made during the current browser session; Settings toggles compact card spacing.
 
 ## Test
 
