@@ -6,11 +6,11 @@ A full-stack task board for small teams. A three-column board gives a project le
 
 - Angular 22 frontend
 - Java 17 and Spring Boot REST API
-- H2 in-memory database
+- PostgreSQL database (`task_management`) on the local server
 
 ## Run locally
 
-Start the API in one terminal:
+Start the API from the `backend` directory in one terminal. Configure PostgreSQL at `localhost:5433`, create the `task_management` database owned by the `task_app` role, then put `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in an untracked `.env` file in `backend/`. On the development machine used for this portfolio, start the prepared local database from the workspace root with `powershell -ExecutionPolicy Bypass -File .tools/start-portfolio-postgres.ps1`. Board changes persist in PostgreSQL; tests use an isolated in-memory H2 database.
 
 ```sh
 cd backend
