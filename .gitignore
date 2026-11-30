@@ -4,3 +4,10 @@ frontend/dist/
 frontend/.angular/
 frontend/.env
 *.log
+
+# Local database artifacts
+/backend/data/*.mv.db
+/backend/data/*.trace.db
+/backend/data/*.lock.db
+/backend/data/*.temp.db
+.env
