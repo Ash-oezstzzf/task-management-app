@@ -43,4 +43,6 @@ Demonstrate a practical team workflow tool with a real Angular client and Spring
 
 ## GitHub status
 
-The local repository is ready to sync. No credential or database data is part of the Git changes.
+- Public repository: https://github.com/Ash-oezstzzf/task-management-app
+- Latest PostgreSQL implementation commit pushed to `main`: `0fefcac`.
+- Local `.env` credentials and PostgreSQL data are excluded from the repository.
