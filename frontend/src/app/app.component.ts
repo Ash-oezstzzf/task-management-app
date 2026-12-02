@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { NewTask, TaskItem, TaskPriority, TaskStatus } from './task.model';
 import { TaskService } from './task.service';
 
@@ -11,7 +12,7 @@ interface ActivityEntry { id: number; message: string; time: string; }
   selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule],
   template: `
     <div class="shell" [class.compact]="compactMode">
-      <section class="auth-screen" *ngIf="!isAuthenticated"><form class="auth-card" (ngSubmit)="submitAuth()"><p class="eyebrow">TASKFLOW</p><h1>{{ authRegister ? 'Create your account' : 'Welcome back' }}</h1><label>Email<input name="authEmail" type="email" [(ngModel)]="authEmail" required maxlength="254" autocomplete="email"></label><label>Password<input name="authPassword" type="password" [(ngModel)]="authPassword" required minlength="12" maxlength="72" autocomplete="current-password"></label><p class="error" role="alert" *ngIf="authError">{{ authError }}</p><button class="primary" type="submit" [disabled]="authBusy">{{ authBusy ? 'Please wait…' : (authRegister ? 'Register' : 'Sign in') }}</button><button class="auth-switch" type="button" (click)="authRegister = !authRegister; authError = ''">{{ authRegister ? 'Already registered? Sign in' : 'Create an account' }}</button></form></section>
+      <section class="auth-screen" *ngIf="!isAuthenticated"><form class="auth-card" #authForm="ngForm" (ngSubmit)="submitAuth()"><p class="eyebrow">TASKFLOW</p><h1>{{ authRegister ? 'Create your account' : 'Welcome back' }}</h1><label>Email<input name="authEmail" type="email" [(ngModel)]="authEmail" required maxlength="254" autocomplete="email"></label><label>Password<input name="authPassword" type="password" [(ngModel)]="authPassword" required minlength="12" maxlength="72" [attr.autocomplete]="authRegister ? 'new-password' : 'current-password'"></label><small class="auth-hint" *ngIf="authRegister" style="display:block;margin-top:-6px;color:#6b7280;font-size:12px">Use 12 to 72 characters.</small><p class="error" role="alert" *ngIf="authError">{{ authError }}</p><button class="primary" type="submit" [disabled]="authBusy || authForm.invalid">{{ authBusy ? 'Please wait…' : (authRegister ? 'Register' : 'Sign in') }}</button><button class="auth-switch" type="button" (click)="authRegister = !authRegister; authError = ''">{{ authRegister ? 'Already registered? Sign in' : 'Create an account' }}</button></form></section>
       <header class="topbar">
         <a class="brand" href="#board" (click)="$event.preventDefault(); setView('board')"><span class="brand-mark">t</span><span>task<span>flow</span></span></a>
         <nav class="main-nav" aria-label="Taskflow workspace">
@@ -60,6 +61,8 @@ interface ActivityEntry { id: number; message: string; time: string; }
 })
 export class AppComponent implements OnInit {
   private readonly tasksApi = inject(TaskService);
+  /** Zoneless: HTTP callbacks must mark this view for re-rendering. */
+  private readonly changes = inject(ChangeDetectorRef);
   tasks: TaskItem[] = [];
   query = '';
   filter: 'ALL' | TaskStatus = 'ALL';
@@ -79,7 +82,7 @@ export class AppComponent implements OnInit {
 
   isAuthenticated = !!sessionStorage.getItem('task-token');authRegister=false;authBusy=false;authEmail='';authPassword='';authError='';
   ngOnInit(): void { if (this.isAuthenticated) this.load(); }
-  submitAuth(): void { this.authBusy=true;this.authError='';this.tasksApi.authenticate(this.authEmail.trim(),this.authPassword,this.authRegister).subscribe({next:r=>{sessionStorage.setItem('task-token',r.token);this.isAuthenticated=true;this.authPassword='';this.load();},error:e=>{this.authError=e.status===429?'Too many attempts. Wait a minute and retry.':e.status===409?'An account already uses that email. Try signing in.':'Could not authenticate. Check your email and password.';this.authBusy=false;}}); }
+  submitAuth(): void { this.authBusy=true;this.authError='';this.tasksApi.authenticate(this.authEmail.trim(),this.authPassword,this.authRegister).pipe(finalize(() => this.changes.markForCheck())).subscribe({next:r=>{sessionStorage.setItem('task-token',r.token);this.isAuthenticated=true;this.authPassword='';this.authBusy=false;this.load();},error:e=>{this.authError=e.status===429?'Too many attempts. Wait a minute and retry.':e.status===409?'An account already uses that email. Try signing in.':e.status===400?'Enter a valid email and a password of 12 to 72 characters.':'Could not authenticate. Check your email and password.';this.authBusy=false;}}); }
   logout(): void {sessionStorage.removeItem('task-token');this.isAuthenticated=false;this.tasks=[];}
   get visibleTasks(): TaskItem[] {
     const q = this.query.trim().toLowerCase();
@@ -88,7 +91,7 @@ export class AppComponent implements OnInit {
   get openCount(): number { return this.tasks.filter(task => task.status !== 'DONE').length; }
   get inProgressCount(): number { return this.tasks.filter(task => task.status === 'IN_PROGRESS').length; }
   get doneCount(): number { return this.tasks.filter(task => task.status === 'DONE').length; }
-  load(): void { this.tasksApi.list().subscribe({ next: items => { this.tasks = items; this.error = ''; }, error: e => { if(e.status===401){this.logout();this.authError='Your session expired. Sign in again.';}else this.error = 'Could not reach the task API. Start the backend and try again.'; } }); }
+  load(): void { this.tasksApi.list().pipe(finalize(() => this.changes.markForCheck())).subscribe({ next: items => { this.tasks = items; this.error = ''; }, error: e => { if(e.status===401){this.logout();this.authError='Your session expired. Sign in again.';}else this.error = 'Could not reach the task API. Start the backend and try again.'; } }); }
   setView(view: TaskView): void { this.activeView = view; }
   tasksFor(status: TaskStatus): TaskItem[] { return this.visibleTasks.filter(task => task.status === status); }
   nextStatus(status: TaskStatus): TaskStatus { return status === 'TODO' ? 'IN_PROGRESS' : status === 'IN_PROGRESS' ? 'DONE' : 'TODO'; }
@@ -97,7 +100,7 @@ export class AppComponent implements OnInit {
     if (!title || !assignee) return;
     const task: NewTask = { title, description: this.draft.description.trim() || null, assignee, priority: this.draft.priority, status: 'TODO', dueDate: this.draft.dueDate || null };
     this.saving = true;
-    this.tasksApi.create(task).subscribe({ next: created => { this.tasks = [created, ...this.tasks]; this.addActivity(`Added “${created.title}” for ${created.assignee}.`); this.draft = { title: '', description: '', assignee: '', priority: 'MEDIUM', dueDate: '' }; this.showForm = false; this.saving = false; this.error = ''; }, error: () => { this.saving = false; this.error = 'Task could not be saved. Please retry.'; } });
+    this.tasksApi.create(task).pipe(finalize(() => this.changes.markForCheck())).subscribe({ next: created => { this.tasks = [created, ...this.tasks]; this.addActivity(`Added “${created.title}” for ${created.assignee}.`); this.draft = { title: '', description: '', assignee: '', priority: 'MEDIUM', dueDate: '' }; this.showForm = false; this.saving = false; this.error = ''; }, error: () => { this.saving = false; this.error = 'Task could not be saved. Please retry.'; } });
   }
   openCreate(): void { this.error = ''; this.showForm = true; }
   closeForm(): void { this.showForm = false; this.error = ''; }
@@ -105,13 +108,13 @@ export class AppComponent implements OnInit {
     if (this.updatingTasks.has(task.id)) return;
     const status = this.nextStatus(task.status);
     this.updatingTasks.add(task.id);
-    this.tasksApi.setStatus(task.id, status).subscribe({ next: updated => { this.tasks = this.tasks.map(item => item.id === updated.id ? updated : item); this.addActivity(`Moved “${updated.title}” to ${this.title(updated.status)}.`); this.error = ''; this.updatingTasks.delete(task.id); }, error: () => { this.error = 'Status could not be updated.'; this.updatingTasks.delete(task.id); } });
+    this.tasksApi.setStatus(task.id, status).pipe(finalize(() => this.changes.markForCheck())).subscribe({ next: updated => { this.tasks = this.tasks.map(item => item.id === updated.id ? updated : item); this.addActivity(`Moved “${updated.title}” to ${this.title(updated.status)}.`); this.error = ''; this.updatingTasks.delete(task.id); }, error: () => { this.error = 'Status could not be updated.'; this.updatingTasks.delete(task.id); } });
   }
   requestRemove(task: TaskItem): void { this.pendingDelete = task; }
   remove(): void {
     const task = this.pendingDelete; if (!task || this.deletingTask) return;
     this.deletingTask = true;
-    this.tasksApi.delete(task.id).subscribe({ next: () => { this.tasks = this.tasks.filter(item => item.id !== task.id); this.pendingDelete = null; this.addActivity(`Removed “${task.title}” from the board.`); this.error = ''; this.deletingTask = false; }, error: () => { this.pendingDelete = null; this.error = 'Task could not be deleted.'; this.deletingTask = false; } });
+    this.tasksApi.delete(task.id).pipe(finalize(() => this.changes.markForCheck())).subscribe({ next: () => { this.tasks = this.tasks.filter(item => item.id !== task.id); this.pendingDelete = null; this.addActivity(`Removed “${task.title}” from the board.`); this.error = ''; this.deletingTask = false; }, error: () => { this.pendingDelete = null; this.error = 'Task could not be deleted.'; this.deletingTask = false; } });
   }
   isOverdue(task: TaskItem): boolean { return !!task.dueDate && task.status !== 'DONE' && task.dueDate < new Date().toISOString().slice(0, 10); }
   initials(name: string): string { return name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase(); }
