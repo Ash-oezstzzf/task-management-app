@@ -33,4 +33,8 @@ class TaskApiTests {
     @Test void standardUserCannotOpenAdminAccountList() throws Exception {
         mvc.perform(get("/api/admin/accounts").header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
     }
+    @Test void malformedTaskIdReturnsBadRequestAndUnknownIdReturnsNotFound() throws Exception {
+        mvc.perform(get("/api/tasks/not-a-uuid").header("Authorization","Bearer "+token)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/tasks/"+java.util.UUID.randomUUID()).header("Authorization","Bearer "+token)).andExpect(status().isNotFound());
+    }
 }
