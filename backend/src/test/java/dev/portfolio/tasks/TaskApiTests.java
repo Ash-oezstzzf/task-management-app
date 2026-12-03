@@ -37,6 +37,14 @@ class TaskApiTests {
         mvc.perform(get("/api/tasks")).andExpect(status().isUnauthorized());
         mvc.perform(get("/no-such-page.js")).andExpect(status().isNotFound());
     }
+    @Test void appRoutesServeTheAngularShellButUnknownPathsStay404() throws Exception {
+        for (String route : new String[]{"/login", "/board", "/activity"}) {
+            mvc.perform(get(route)).andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl("/index.html"));
+        }
+        mvc.perform(get("/admin-console")).andExpect(status().isNotFound());
+        mvc.perform(get("/board/../../etc/passwd")).andExpect(status().isBadRequest());
+    }
     @Test void malformedTaskIdReturnsBadRequestAndUnknownIdReturnsNotFound() throws Exception {
         mvc.perform(get("/api/tasks/not-a-uuid").header("Authorization","Bearer "+token)).andExpect(status().isBadRequest());
         mvc.perform(get("/api/tasks/"+java.util.UUID.randomUUID()).header("Authorization","Bearer "+token)).andExpect(status().isNotFound());

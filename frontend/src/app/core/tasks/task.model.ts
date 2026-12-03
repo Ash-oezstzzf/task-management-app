@@ -1,5 +1,6 @@
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
+
 export interface TaskItem {
   id: string;
   title: string;
@@ -9,4 +10,12 @@ export interface TaskItem {
   priority: TaskPriority;
   dueDate: string | null;
 }
+
 export type NewTask = Omit<TaskItem, 'id'>;
+
+export type StatusFilter = 'ALL' | TaskStatus;
+
+export const TASK_STATUSES: readonly TaskStatus[] = ['TODO', 'IN_PROGRESS', 'DONE'];
+
+/** Field limits shared with the API's validation rules. */
+export const TASK_LIMITS = { title: 140, description: 500, assignee: 100 } as const;

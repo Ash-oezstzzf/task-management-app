@@ -1,0 +1,71 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <section
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-title"
+    appDialogFocus
+    (escape)="closed.emit()"
+    (click)="$event.stopPropagation()">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">QUICK ADD</p>
+        <h2 id="create-title">Create a task</h2>
+      </div>
+      <button type="button" class="close" aria-label="Close task form" (click)="closed.emit()">×</button>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <label for="task-title">Task title</label>
+      <input
+        id="task-title"
+        formControlName="title"
+        autofocus
+        [attr.maxlength]="limits.title"
+        placeholder="e.g. Review launch checklist"
+        [attr.aria-invalid]="fieldError('title') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('title') ? 'task-title-error' : null" />
+      @if (fieldError('title'); as message) {
+        <small class="field-error" id="task-title-error">{{ message }}</small>
+      }
+
+      <label for="task-description">Details <span class="optional">Optional</span></label>
+      <textarea
+        id="task-description"
+        formControlName="description"
+        rows="3"
+        [attr.maxlength]="limits.description"
+        placeholder="Add context for the team"></textarea>
+
+      <label for="task-assignee">Assignee</label>
+      <input
+        id="task-assignee"
+        formControlName="assignee"
+        [attr.maxlength]="limits.assignee"
+        placeholder="Team member"
+        [attr.aria-invalid]="fieldError('assignee') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('assignee') ? 'task-assignee-error' : null" />
+      @if (fieldError('assignee'); as message) {
+        <small class="field-error" id="task-assignee-error">{{ message }}</small>
+      }
+
+      <div class="form-row">
+        <label>Priority
+          <select formControlName="priority">
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+          </select>
+        </label>
+        <label>Due date<input type="date" formControlName="dueDate" /></label>
+      </div>
+
+      @if (saveError(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+      <div class="dialog-actions">
+        <button class="secondary" type="button" (click)="closed.emit()">Cancel</button>
+        <button class="primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Add task' }}</button>
+      </div>
+    </form>
+  </section>
+</div>
