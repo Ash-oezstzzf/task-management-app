@@ -171,6 +171,14 @@ describe('Taskflow app', () => {
     expect($('.activity-count')?.textContent?.trim()).toBe('1');
   });
 
+  it('shows due dates on the calendar day they were set, in any time zone', async () => {
+    await start('/board', true);
+    http.expectOne('/api/tasks').flush([{ ...tasks[0], dueDate: '2027-01-15' }]);
+    await stable();
+    // Formatting a local date in UTC used to show "Jan 14" for everyone east of Greenwich.
+    expect($('app-task-card')?.textContent).toContain('Jan 15');
+  });
+
   it('asks for confirmation before deleting, and Escape cancels', async () => {
     await start('/board', true);
     http.expectOne('/api/tasks').flush(tasks);

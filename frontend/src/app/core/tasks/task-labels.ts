@@ -29,7 +29,13 @@ export function initials(name: string): string {
     .toUpperCase();
 }
 
+/** The user's calendar date as yyyy-mm-dd. (toISOString() would give the UTC date, a day off around midnight.) */
+export function localToday(now: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** An unfinished task whose due date (ISO yyyy-mm-dd) is before today. */
-export function isOverdue(task: TaskItem, today: string = new Date().toISOString().slice(0, 10)): boolean {
+export function isOverdue(task: TaskItem, today: string = localToday()): boolean {
   return !!task.dueDate && task.status !== 'DONE' && task.dueDate < today;
 }

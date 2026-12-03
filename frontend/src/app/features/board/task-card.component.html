@@ -11,7 +11,7 @@
   <span class="assignee"><i aria-hidden="true">{{ initials() }}</i>{{ item.assignee }}</span>
   <span class="due" [class.overdue]="overdue()">
     @if (item.dueDate) {
-      {{ item.dueDate | date: 'MMM d' : 'UTC' : i18n.locale() }}@if (overdue()) {<span class="sr-only"> {{ i18n.t('card.overdue') }}</span>}
+      {{ item.dueDate | date: 'MMM d' : undefined : i18n.locale() }}@if (overdue()) {<span class="sr-only"> {{ i18n.t('card.overdue') }}</span>}
     } @else {
       {{ i18n.t('card.noDue') }}
     }

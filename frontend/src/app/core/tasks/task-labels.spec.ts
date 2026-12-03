@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initials, isOverdue, label, nextStatus } from './task-labels';
+import { initials, isOverdue, label, localToday, nextStatus } from './task-labels';
 import { TaskItem } from './task.model';
 
 const task = (overrides: Partial<TaskItem> = {}): TaskItem => ({
@@ -37,5 +37,11 @@ describe('task labels', () => {
     expect(isOverdue(task({ dueDate: '2026-12-03', canEdit: true }), '2026-12-03')).toBe(false);
     expect(isOverdue(task({ dueDate: '2026-01-01', status: 'DONE' }), '2026-12-03')).toBe(false);
     expect(isOverdue(task({ dueDate: null, canEdit: true }), '2026-12-03')).toBe(false);
+  });
+
+  it('uses the local calendar date for today, not the UTC one', () => {
+    // 00:30 on 1 March in the local zone is still 28 February in UTC for anyone east of Greenwich.
+    expect(localToday(new Date(2027, 2, 1, 0, 30))).toBe('2027-03-01');
+    expect(localToday(new Date(2027, 11, 31, 23, 59))).toBe('2027-12-31');
   });
 });
