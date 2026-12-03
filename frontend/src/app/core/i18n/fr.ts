@@ -14,6 +14,8 @@ export const FR: Record<TranslationKey, string> = {
   'nav.changes': '{count} modifications',
   'nav.settings': 'Paramètres',
   'nav.signOut': 'Se déconnecter',
+  'theme.toDark': 'Passer au thème sombre',
+  'theme.toLight': 'Passer au thème clair',
   'nav.newTask': 'Nouvelle tâche',
   'nav.language': 'Langue',
   'footer.left': 'Taskflow • Espace d’équipe',

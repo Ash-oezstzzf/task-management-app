@@ -12,6 +12,8 @@ export const EN = {
   'nav.changes': '{count} changes',
   'nav.settings': 'Settings',
   'nav.signOut': 'Sign out',
+  'theme.toDark': 'Switch to dark theme',
+  'theme.toLight': 'Switch to light theme',
   'nav.newTask': 'New task',
   'nav.language': 'Language',
   'footer.left': 'Taskflow • Team workspace',

@@ -14,6 +14,8 @@ export const HI: Record<TranslationKey, string> = {
   'nav.changes': '{count} बदलाव',
   'nav.settings': 'सेटिंग्स',
   'nav.signOut': 'साइन आउट',
+  'theme.toDark': 'डार्क थीम पर जाएँ',
+  'theme.toLight': 'लाइट थीम पर जाएँ',
   'nav.newTask': 'नया कार्य',
   'nav.language': 'भाषा',
   'footer.left': 'Taskflow • टीम कार्यक्षेत्र',

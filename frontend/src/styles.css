@@ -49,3 +49,112 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#b42318!import
 .stat-open .stat-icon,.remove:hover,.due.overdue,.card-meta .due.overdue,.empty-board>span,.delete-mark,.error{color:#9c3d29}.trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 
 .human-check{min-height:65px;margin:4px 0}
+
+/* ---- Light/dark theme ---- */
+.theme-toggle{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;background:transparent;color:#c9d2ea;border:1px solid #2c3958;border-radius:8px;cursor:pointer;flex:none}.theme-toggle:hover{background:#1c2846}.theme-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.theme-toggle svg .fill{fill:currentColor;stroke:none}
+/* Dark theme, generated from the light rules above by .tools/theme/dark_layer.py, then checked with axe. */
+:root[data-theme='dark']{color-scheme:dark}
+:root[data-theme='dark']{color:#ccdaf4;background:#121416}
+[data-theme='dark'] .shell{background:#121416}
+[data-theme='dark'] .eyebrow{color:#98a5c1}
+[data-theme='dark'] .page-heading h1{color:#c9d9fd}
+[data-theme='dark'] .subtitle{color:#98a5c1}
+[data-theme='dark'] .date-stamp{color:#9ba9cb}
+[data-theme='dark'] .stat-open{background:#302620;border-color:#4d3d33!important}
+[data-theme='dark'] .stat-progress{background:#272c38;border-color:#3b4152!important}
+[data-theme='dark'] .stat-done{background:#242e2a;border-color:#33443e!important}
+[data-theme='dark'] .stat-open .stat-icon{background:#3f2e25;color:#d28e76}
+[data-theme='dark'] .stat-progress .stat-icon{background:#303646;color:#93aae5}
+[data-theme='dark'] .stat-done .stat-icon{background:#253830;color:#70b498}
+[data-theme='dark'] .stats small{color:#9facc7}
+[data-theme='dark'] .stats strong{color:#c4d7fd}
+[data-theme='dark'] .stat-note{color:#96a3bb}
+[data-theme='dark'] .board-toolbar h2{color:#c6d7fb}
+[data-theme='dark'] .total-count{background:#2d3139;color:#a0adc9}
+[data-theme='dark'] .search{border:1px solid #3e434b;background:#1e1e1e;color:#94a1b8}
+[data-theme='dark'] .search input{color:#c0d1f3}
+[data-theme='dark'] .search input::placeholder{color:#8993a4}
+[data-theme='dark'] .status-filter select{border:1px solid #3e434b;background:#1e1e1e;color:#a8b5d1}
+[data-theme='dark'] .refresh{border:1px solid #3e434b;background:#1e1e1e;color:#98a7c3}
+[data-theme='dark'] .refresh:hover{background:#292d34;color:#a3bce9}
+[data-theme='dark'] .lane{background:#2b2e33}
+[data-theme='dark'] .lane-in_progress{background:#292d37}
+[data-theme='dark'] .lane-done{background:#282f2c}
+[data-theme='dark'] .lane-heading h3{color:#b7c6e7}
+[data-theme='dark'] .lane-count{background:#32363e;color:#9dabc6}
+[data-theme='dark'] .lane-in_progress .lane-count{background:#303546;color:#91a5e1}
+[data-theme='dark'] .lane-done .lane-count{background:#293931;color:#85b59f}
+[data-theme='dark'] .task-card{border:1px solid #3d4045;background:#1e1e1e}
+[data-theme='dark'] .priority{color:#97a3bb}
+[data-theme='dark'] .remove{color:#909baf}
+[data-theme='dark'] .remove:hover{background:#312623;color:#d99380}
+[data-theme='dark'] .task-card h4{color:#c0d2f7}
+[data-theme='dark'] .task-description{color:#97a1b6}
+[data-theme='dark'] .card-meta{border-top:1px solid #3a3d40}
+[data-theme='dark'] .assignee{color:#9facc6}
+[data-theme='dark'] .assignee i{background:#2a2d37;color:#95abe7}
+[data-theme='dark'] .due{color:#93a0b6}
+[data-theme='dark'] .due.overdue{color:#d89181}
+[data-theme='dark'] .advance{background:#292b2f;color:#a5b2cc}
+[data-theme='dark'] .advance-in_progress{background:#292c3a;color:#92a7e3}
+[data-theme='dark'] .advance-done{background:#262d29;color:#87b59e}
+[data-theme='dark'] .lane-empty{border:1px dashed #444b56;color:#929fb5}
+[data-theme='dark'] .empty-board{color:#a5b2ce}
+[data-theme='dark'] .empty-board>span{color:#cb8771}
+[data-theme='dark'] .empty-board p{color:#929fb5}
+[data-theme='dark'] .error{background:#312623;color:#e29b89}
+[data-theme='dark'] .activity-panel{border:1px solid #3d4149;background:#1e1e1e}
+[data-theme='dark'] .activity-head{border-bottom:1px solid #3a3d40}
+[data-theme='dark'] .activity-symbol{background:#292c3a;color:#92a7e3}
+[data-theme='dark'] .activity-head b{color:#bdcff3}
+[data-theme='dark'] .activity-head small{color:#919eb2}
+[data-theme='dark'] .activity-entry p{color:#afc0e0}
+[data-theme='dark'] .activity-entry time{color:#8f9aad}
+[data-theme='dark'] .activity-empty>span{color:#8b98b0}
+[data-theme='dark'] .activity-empty h2{color:#bdcff3}
+[data-theme='dark'] .activity-empty p{color:#929eb4}
+[data-theme='dark'] .dialog{border:1px solid #3d4045;background:#1e1e1e}
+[data-theme='dark'] .dialog-head h2{color:#bfd1f4}
+[data-theme='dark'] .close{background:#292a2d;color:#99a6bf}
+[data-theme='dark'] .dialog form>label,[data-theme='dark'] .form-row label{color:#9eabc6}
+[data-theme='dark'] .dialog input,[data-theme='dark'] .dialog select,[data-theme='dark'] .dialog textarea{border:1px solid #3e424a;background:#1e1e1e;color:#bdcef0}
+[data-theme='dark'] .optional{color:#8993a3}
+[data-theme='dark'] .secondary,[data-theme='dark'] .danger{border:1px solid #3e424a;background:#1e1e1e;color:#9fadc6}
+[data-theme='dark'] .secondary:hover{background:#26272a}
+[data-theme='dark'] .settings-copy{color:#96a2b9}
+[data-theme='dark'] .density-toggle{border-top:1px solid #3a3d40;border-bottom:1px solid #3a3d40}
+[data-theme='dark'] .density-toggle b{color:#b8c7e6}
+[data-theme='dark'] .density-toggle small{color:#909bae}
+[data-theme='dark'] .switch-track{background:#3a3f4a}
+[data-theme='dark'] .switch-track i{background:#1e1e1e}
+[data-theme='dark'] .confirm-dialog{background:#1e1e1e}
+[data-theme='dark'] .delete-mark{background:#312623;color:#d7917e}
+[data-theme='dark'] .confirm-dialog h2{color:#bfd1f4}
+[data-theme='dark'] .confirm-dialog p{color:#97a2b8}
+[data-theme='dark'] .confirm-dialog p b{color:#b0bfdd}
+[data-theme='dark'] footer{color:#919cb1}
+[data-theme='dark'] footer i{color:#c48269}
+[data-theme='dark'] .auth-screen{background:#131415}
+[data-theme='dark'] .auth-card{background:#1e1e1e;border:1px solid #3e4143}
+[data-theme='dark'] .auth-card input{border:1px solid #454b52}
+[data-theme='dark'] .auth-switch{color:#8fbcf1}
+[data-theme='dark'] .field-error{color:#e89f93}
+[data-theme='dark'] .auth-hint{color:#a5acbc}
+[data-theme='dark'] .notice{background:#2e261b;color:#e1b17b}
+[data-theme='dark'] .lang-toggle option{background:#1e1e1e;color:#d3e1ff}
+[data-theme='dark'] .lang-toggle-light{color:#b2bece;border-color:#41464e}
+[data-theme='dark'] .lang-toggle-light:hover{background:#27282b;color:#d3e1ff}
+[data-theme='dark'] .language-setting select{border:1px solid #41464e}
+[data-theme='dark'] .eyebrow,[data-theme='dark'] .subtitle,[data-theme='dark'] .date-stamp,[data-theme='dark'] .task-description,[data-theme='dark'] .card-meta .due,[data-theme='dark'] footer span,[data-theme='dark'] .optional,[data-theme='dark'] .settings-copy,[data-theme='dark'] .lane-empty,[data-theme='dark'] .activity-entry time{color:#aab6cc}
+[data-theme='dark'] .stats small,[data-theme='dark'] .stat-note{color:#b1bdd3}
+[data-theme='dark'] .priority{color:#aab6cc}
+[data-theme='dark'] .card-meta .due.overdue{color:#e69e8d}
+[data-theme='dark'] .assignee i{color:#a3b9f6}
+[data-theme='dark'] .advance-in_progress{color:#a3b9f6}
+[data-theme='dark'] .advance-done{color:#96c5ad}
+[data-theme='dark'] .activity-head small,[data-theme='dark'] .activity-empty p,[data-theme='dark'] .density-toggle small,[data-theme='dark'] .empty-board p{color:#aab6cc}
+[data-theme='dark'] .total-count{color:#b4c0d7}
+[data-theme='dark'] .eyebrow,[data-theme='dark'] .subtitle,[data-theme='dark'] .date-stamp,[data-theme='dark'] .stats small,[data-theme='dark'] .stat-note,[data-theme='dark'] .total-count,[data-theme='dark'] .search,[data-theme='dark'] .refresh,[data-theme='dark'] .lane-count,[data-theme='dark'] .priority,[data-theme='dark'] .remove,[data-theme='dark'] .task-description,[data-theme='dark'] .assignee,[data-theme='dark'] .due,[data-theme='dark'] .advance,[data-theme='dark'] .lane-empty,[data-theme='dark'] .empty-board,[data-theme='dark'] .empty-board p,[data-theme='dark'] .activity-head small,[data-theme='dark'] .activity-empty p,[data-theme='dark'] .close,[data-theme='dark'] .dialog form>label,[data-theme='dark'] .form-row label,[data-theme='dark'] .secondary,[data-theme='dark'] .settings-copy,[data-theme='dark'] .density-toggle small,[data-theme='dark'] .confirm-dialog p,[data-theme='dark'] footer,[data-theme='dark'] footer span,[data-theme='dark'] .auth-hint,[data-theme='dark'] .optional{color:#b1bdd3}
+[data-theme='dark'] .stat-progress .stat-icon,[data-theme='dark'] .lane-in_progress .lane-count,[data-theme='dark'] .assignee i,[data-theme='dark'] .advance-in_progress,[data-theme='dark'] .activity-symbol{color:#a3b9f6}
+[data-theme='dark'] .stat-done .stat-icon,[data-theme='dark'] .lane-done .lane-count,[data-theme='dark'] .advance-done{color:#99cbb1}
+[data-theme='dark'] .stat-open .stat-icon,[data-theme='dark'] .remove:hover,[data-theme='dark'] .due.overdue,[data-theme='dark'] .card-meta .due.overdue,[data-theme='dark'] .empty-board>span,[data-theme='dark'] .delete-mark,[data-theme='dark'] .error{color:#eaa191}
