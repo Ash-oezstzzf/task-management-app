@@ -5,7 +5,7 @@ A full-stack task board for small teams. A three-column board gives a project le
 ## Stack
 
 - Angular 22 frontend
-- Java 17 and Spring Boot REST API
+- Java 17 and Spring Boot 4.2 REST API (Spring Security OAuth2 resource server with signed JWTs, Flyway, JPA, Micrometer)
 - PostgreSQL database (`task_management`) on the local server
 
 ## Run locally
@@ -43,7 +43,8 @@ Sample records should use synthetic names only. Set `JWT_SECRET` and exact `CORS
 | Layer | Tool | What it covers |
 |---|---|---|
 | Unit and component | Vitest (`npm test` in `frontend/`) | Signal store, auth interceptor, translations, and full-app flows bootstrapped like production |
-| Backend | JUnit + MockMvc (`mvn test` in `backend/`) | API, authorization, exposed endpoints, security headers, rate limiting |
+| Backend | JUnit + MockMvc (`mvn test` in `backend/`) | API, validation, authorization, token checks (tampered, unsigned, expired), exposed endpoints, security headers, rate limiting, metrics |
+| Database | Testcontainers PostgreSQL 18 | Flyway migration, schema validation and the API on real PostgreSQL (runs when Docker is available, always in CI) |
 | End-to-end | Playwright (`npm run e2e` in `frontend/`) | Real stack (Angular + Spring Boot + PostgreSQL): sign-in, tasks, language switch, security checks (XSS, forged tokens, admin access) |
 | Accessibility | axe-core in Playwright | WCAG 2.1 AA on every screen and dialog, in English and German |
 
@@ -57,6 +58,19 @@ E2E_BASE_URL=http://localhost:18090 npm run e2e
 ```
 
 For local end-to-end runs, start the backend with `AUTH_RATE_LIMIT_PER_MINUTE=200`; production keeps the default of 10 sign-in attempts per minute per client.
+
+## Backend structure
+
+The API is organised by feature under `backend/src/main/java/dev/portfolio/tasks`:
+
+| Package | Contents |
+|---|---|
+| `task` | Board use cases: `TaskController` → `TaskService` → `TaskRepository`, with `TaskRequest`/`TaskResponse` DTOs (entities never leave the service) |
+| `account` | Sign-up and sign-in (`AuthService`, BCrypt), token issuing (`TokenIssuer`), admin account list |
+| `security` | HTTP security rules and headers, JWT signing/verification with Spring's Nimbus support (HS256, issuer and expiry checked), per-client rate limits |
+| `web` | JSON error handling, request ids in logs, Angular route forwarding, OpenAPI description |
+
+API documentation (OpenAPI 3.1 and Swagger UI at `/swagger-ui/index.html`) is generated from the code but only served when `API_DOCS_ENABLED=true`; production keeps it off. Business metrics (`taskflow.tasks.*`, `taskflow.auth.*`) are recorded with Micrometer; only `/actuator/health` is published.
 
 ## Languages and accessibility
 

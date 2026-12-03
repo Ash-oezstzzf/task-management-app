@@ -1,0 +1,50 @@
+package dev.portfolio.tasks.account;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "app_users")
+public class AppUser {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false, unique = true, length = 254)
+    private String email;
+
+    /** BCrypt hash; the plain password is never stored. */
+    @Column(nullable = false, length = 100)
+    private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "app_role", nullable = false, length = 20)
+    private AppRole role = AppRole.USER;
+
+    @Column(nullable = false)
+    private Instant createdAt = Instant.now();
+
+    protected AppUser() {
+        // for JPA
+    }
+
+    public AppUser(String email, String passwordHash) {
+        this.email = Emails.normalise(email);
+        this.passwordHash = passwordHash;
+    }
+
+    public UUID getId() { return id; }
+    public String getEmail() { return email; }
+    public String getPasswordHash() { return passwordHash; }
+    public AppRole getRole() { return role; }
+    public Instant getCreatedAt() { return createdAt; }
+}
