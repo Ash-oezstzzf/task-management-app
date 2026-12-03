@@ -15,7 +15,7 @@ COPY backend/src ./src
 COPY --from=web /web/dist/task-management-dashboard/browser/ ./src/main/resources/static/
 RUN mvn -B -DskipTests package
 
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 # Apply Alpine security fixes released after the base image was built (the image scan fails on fixable HIGH/CRITICAL).
 RUN apk upgrade --no-cache && addgroup -S app && adduser -S app -G app
 USER app
