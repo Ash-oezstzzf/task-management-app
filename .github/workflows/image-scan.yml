@@ -36,8 +36,19 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (Trivy v0.70.0)
         with:
           image-ref: taskflow:${{ github.sha }}
-          format: table
+          format: json
+          output: trivy-gate.json
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
           skip-setup-trivy: true
+      - name: Show each blocking finding on the run page
+        if: failure() && hashFiles('trivy-gate.json') != ''
+        shell: python
+        run: |
+          import json
+          report = json.load(open("trivy-gate.json"))
+          for result in report.get("Results", []):
+              for v in result.get("Vulnerabilities") or []:
+                  print(f"::error title={v['VulnerabilityID']} ({v['Severity']})::{v['PkgName']} "
+                        f"{v.get('InstalledVersion', '?')} -> fixed in {v.get('FixedVersion', '?')} [{result['Target']}]")
