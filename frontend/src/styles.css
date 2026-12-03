@@ -158,3 +158,17 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#b42318!import
 [data-theme='dark'] .stat-progress .stat-icon,[data-theme='dark'] .lane-in_progress .lane-count,[data-theme='dark'] .assignee i,[data-theme='dark'] .advance-in_progress,[data-theme='dark'] .activity-symbol{color:#a3b9f6}
 [data-theme='dark'] .stat-done .stat-icon,[data-theme='dark'] .lane-done .lane-count,[data-theme='dark'] .advance-done{color:#99cbb1}
 [data-theme='dark'] .stat-open .stat-icon,[data-theme='dark'] .remove:hover,[data-theme='dark'] .due.overdue,[data-theme='dark'] .card-meta .due.overdue,[data-theme='dark'] .empty-board>span,[data-theme='dark'] .delete-mark,[data-theme='dark'] .error{color:#eaa191}
+
+/* ---- Sign-in: a card over a sketched board (Taskflow's own look) ---- */
+:root .auth-screen.tf-auth{background:radial-gradient(900px 500px at 80% 0%,#25366a 0%,transparent 60%),#111a31;overflow:hidden}
+.tf-board{position:absolute;inset:-60px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;padding:80px;opacity:.55;transform:rotate(-7deg) scale(1.12);pointer-events:none}
+.tf-col{background:#18233f;border:1px solid #233159;border-radius:18px;padding:18px;display:grid;align-content:start;gap:14px}
+.tf-col i{display:block;height:70px;border-radius:12px;background:#22305a}.tf-col i:nth-child(even){height:100px}
+.tf-col i.hot{box-shadow:inset 5px 0 #f08b67}.tf-col i.done{box-shadow:inset 5px 0 #5fb98e}
+.auth-screen.tf-auth .auth-card{position:relative;border:0;border-top:6px solid #f08b67;border-radius:16px;box-shadow:0 30px 80px #0009}
+.tf-logo{display:inline-flex;align-items:center;gap:9px;margin:0;font-size:19px;font-weight:750;letter-spacing:-.5px;color:#111a31}
+.tf-logo span span{color:#3451b2;font-weight:450}
+.tf-mark{width:32px;height:32px;border-radius:9px;background:#f08b67;color:#111a31;display:grid;place-items:center;font-weight:800}
+.tf-tagline{margin:-6px 0 0;color:#4a5878;font-size:14px}
+[data-theme='dark'] .tf-logo{color:#e6ebfa}[data-theme='dark'] .tf-logo span span{color:#9bb6ff}[data-theme='dark'] .tf-tagline{color:#a8b3cc}
+[data-theme='dark'] .auth-screen.tf-auth .auth-card{background:#1a2238}

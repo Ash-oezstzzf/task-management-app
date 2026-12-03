@@ -21,6 +21,7 @@ export const EN = {
 
   'login.welcome': 'Welcome back',
   'login.create': 'Create your account',
+  'login.tagline': 'Plan the work, move it forward, ship it together.',
   'login.expired': 'Your session expired. Please sign in again.',
   'login.email': 'Email',
   'login.password': 'Password',

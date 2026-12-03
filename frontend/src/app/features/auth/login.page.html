@@ -1,9 +1,15 @@
-<main class="auth-screen">
+<main class="auth-screen tf-auth">
+  <div class="tf-board" aria-hidden="true">
+    <div class="tf-col"><i class="hot"></i><i></i><i></i><i class="hot"></i></div>
+    <div class="tf-col"><i></i><i class="hot"></i><i></i></div>
+    <div class="tf-col"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+  </div>
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="auth-top">
-      <p class="eyebrow">TASKFLOW</p>
+      <p class="tf-logo"><span class="tf-mark" aria-hidden="true">t</span><span>task<span>flow</span></span></p>
       <app-language-picker light />
     </div>
+    <p class="tf-tagline">{{ i18n.t('login.tagline') }}</p>
     <h1>{{ i18n.t(mode() === 'login' ? 'login.welcome' : 'login.create') }}</h1>
 
     @if (expired()) {

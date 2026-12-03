@@ -23,6 +23,7 @@ export const HI: Record<TranslationKey, string> = {
 
   'login.welcome': 'फिर से स्वागत है',
   'login.create': 'अपना खाता बनाएँ',
+  'login.tagline': 'काम की योजना बनाएँ, आगे बढ़ाएँ, साथ मिलकर पूरा करें।',
   'login.expired': 'आपका सत्र समाप्त हो गया है। कृपया फिर से साइन इन करें।',
   'login.email': 'ईमेल',
   'login.password': 'पासवर्ड',

@@ -23,6 +23,7 @@ export const IT: Record<TranslationKey, string> = {
 
   'login.welcome': 'Bentornato',
   'login.create': 'Crea il tuo account',
+  'login.tagline': 'Pianifica il lavoro, portalo avanti, consegnalo insieme.',
   'login.expired': 'La sessione è scaduta. Accedi di nuovo.',
   'login.email': 'Email',
   'login.password': 'Password',
