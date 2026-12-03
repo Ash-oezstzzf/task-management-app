@@ -23,6 +23,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class RequestLogFilter extends OncePerRequestFilter {
 
     public static final String REQUEST_ID = "requestId";
+    public static final String CLIENT_IP = "clientIp";
     private static final Logger log = LoggerFactory.getLogger(RequestLogFilter.class);
 
     @Override
@@ -31,6 +32,7 @@ public class RequestLogFilter extends OncePerRequestFilter {
         String requestId = UUID.randomUUID().toString();
         long start = System.nanoTime();
         MDC.put(REQUEST_ID, requestId);
+        MDC.put(CLIENT_IP, request.getRemoteAddr());
         response.setHeader("X-Request-Id", requestId);
         try {
             chain.doFilter(request, response);
@@ -38,6 +40,7 @@ public class RequestLogFilter extends OncePerRequestFilter {
             log.info("requestId={} method={} path={} status={} durationMs={}", requestId, request.getMethod(),
                     request.getRequestURI(), response.getStatus(), (System.nanoTime() - start) / 1_000_000);
             MDC.remove(REQUEST_ID);
+            MDC.remove(CLIENT_IP);
         }
     }
 }

@@ -33,6 +33,11 @@ public class AppUser {
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(nullable = false)
+    private int failedLogins;
+
+    private Instant lockedUntil;
+
     protected AppUser() {
         // for JPA
     }
@@ -47,4 +52,24 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public AppRole getRole() { return role; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public boolean isLocked(Instant now) {
+        return lockedUntil != null && now.isBefore(lockedUntil);
+    }
+
+    /** Counts a wrong password; returns true when this failure locks the account. */
+    boolean recordFailedLogin(Instant now, int threshold, java.time.Duration lockFor) {
+        failedLogins++;
+        if (failedLogins >= threshold) {
+            failedLogins = 0;
+            lockedUntil = now.plus(lockFor);
+            return true;
+        }
+        return false;
+    }
+
+    void recordSuccessfulLogin() {
+        failedLogins = 0;
+        lockedUntil = null;
+    }
 }

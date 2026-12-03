@@ -11,19 +11,26 @@ import { TaskItem } from './core/tasks/task.model';
  * change detection) bootstrapped exactly like main.ts, with only the HTTP backend faked.
  */
 const tasks: TaskItem[] = [
-  { id: 't-1', title: 'Prepare release', description: 'Checklist', assignee: 'Sample User', status: 'TODO', priority: 'HIGH', dueDate: null },
-  { id: 't-2', title: 'Review launch', description: null, assignee: 'Demo Teammate', status: 'IN_PROGRESS', priority: 'MEDIUM', dueDate: null }
+  { id: 't-1', title: 'Prepare release', description: 'Checklist', assignee: 'Sample User', status: 'TODO', priority: 'HIGH', dueDate: null, canEdit: true },
+  { id: 't-2', title: 'Review launch', description: null, assignee: 'Demo Teammate', status: 'IN_PROGRESS', priority: 'MEDIUM', dueDate: null, canEdit: true }
 ];
 
 let appRef: ApplicationRef;
 let http: HttpTestingController;
 
+const session = { email: 'tester@example.test', role: 'USER', expiresAt: '2030-01-01T00:00:00Z' };
+
+/** Boots the app; the route guards ask the server for the session first, answered here. */
 async function start(path: string, signedIn: boolean): Promise<void> {
-  if (signedIn) sessionStorage.setItem('task-token', 'test-token');
   history.replaceState({}, '', path);
   document.body.appendChild(document.createElement('app-root'));
   appRef = await bootstrapApplication(AppComponent, { providers: [...appConfig.providers, provideHttpClientTesting()] });
   http = appRef.injector.get(HttpTestingController);
+  // Not stable() here: the app cannot become stable while the session check is still unanswered.
+  for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve));
+  const check = http.expectOne('/api/auth/session');
+  if (signedIn) check.flush(session);
+  else check.flush(null, { status: 204, statusText: 'No Content' });
   await stable();
 }
 
@@ -94,12 +101,12 @@ describe('Taskflow app', () => {
     await stable();
 
     const register = http.expectOne('/api/auth/register');
-    expect(register.request.body).toEqual({ email: 'new.user@example.test', password: 'long-enough-password' });
-    register.flush({ token: 'fresh-token' }, { status: 201, statusText: 'Created' });
+    expect(register.request.body).toEqual({ email: 'new.user@example.test', password: 'long-enough-password', website: '' });
+    register.flush(session, { status: 201, statusText: 'Created' });
     await stable();
 
     const list = http.expectOne('/api/tasks');
-    expect(list.request.headers.get('Authorization')).toBe('Bearer fresh-token');
+    expect(list.request.headers.has('Authorization')).toBe(false);
     list.flush(tasks);
     await stable();
 
@@ -166,12 +173,24 @@ describe('Taskflow app', () => {
     expect(text()).toContain('Make progress visible.');
   });
 
+  it('signs out through the server, which clears the session cookie', async () => {
+    await start('/board', true);
+    http.expectOne('/api/tasks').flush(tasks);
+    await stable();
+    const signOut = $$('button').find(button => button.textContent?.trim() === 'Sign out')!;
+    signOut.click();
+    const logout = http.expectOne('/api/auth/logout');
+    expect(logout.request.method).toBe('POST');
+    logout.flush(null, { status: 204, statusText: 'No Content' });
+    await stable();
+    expect(location.pathname).toBe('/login');
+  });
+
   it('signs the user out and explains why when the session expires', async () => {
     await start('/board', true);
     http.expectOne('/api/tasks').flush({}, { status: 401, statusText: 'Unauthorized' });
     await stable();
     expect(location.pathname).toBe('/login');
     expect($('.notice')?.textContent).toContain('Your session expired');
-    expect(sessionStorage.getItem('task-token')).toBeNull();
   });
 });

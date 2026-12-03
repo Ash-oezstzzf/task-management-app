@@ -3,43 +3,68 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TranslationKey } from '../i18n/en';
 
-const TOKEN_KEY = 'task-token';
-
 export type AuthMode = 'login' | 'register';
+
+/** What the app knows about the signed-in user. The token itself is never visible to scripts. */
+export interface Session {
+  email: string;
+  role: 'USER' | 'ADMIN';
+  expiresAt: string;
+}
 
 /** Result of a sign-in or registration attempt. */
 export type AuthResult = { ok: true } | { ok: false; message: TranslationKey };
 
 /**
- * Holds the session token as a signal.
- * Security note: the token lives in sessionStorage (cleared when the tab closes) and is only ever
- * attached to same-origin /api requests by the auth interceptor. Phase 4 of the modernization moves
- * it to an HttpOnly cookie so script code cannot read it at all.
+ * Holds the current session as a signal.
+ * Security note: the server keeps the session token in an HttpOnly, Secure, SameSite=Strict cookie, so
+ * neither this code nor an injected script can read it, and nothing is kept in local or session storage.
+ * Requests that change data carry the CSRF token (Angular's HttpClient sends X-XSRF-TOKEN automatically).
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly _token = signal<string | null>(sessionStorage.getItem(TOKEN_KEY));
+  private readonly _session = signal<Session | null>(null);
+  private restored: Promise<void> | null = null;
 
-  readonly token = this._token.asReadonly();
-  readonly isAuthenticated = computed(() => this._token() !== null);
+  readonly session = this._session.asReadonly();
+  readonly isAuthenticated = computed(() => this._session() !== null);
 
-  async authenticate(mode: AuthMode, email: string, password: string): Promise<AuthResult> {
+  /** Asks the server once whether the browser has a valid session (used by the route guards). */
+  restore(): Promise<void> {
+    this.restored ??= firstValueFrom(this.http.get<Session | null>('/api/auth/session')).then(
+      session => this._session.set(session ?? null),
+      () => this._session.set(null)
+    );
+    return this.restored;
+  }
+
+  async authenticate(mode: AuthMode, email: string, password: string, website = ''): Promise<AuthResult> {
+    const body = mode === 'register' ? { email: email.trim(), password, website } : { email: email.trim(), password };
     try {
-      const response = await firstValueFrom(
-        this.http.post<{ token: string }>(`/api/auth/${mode}`, { email: email.trim(), password })
-      );
-      sessionStorage.setItem(TOKEN_KEY, response.token);
-      this._token.set(response.token);
+      const session = await firstValueFrom(this.http.post<Session>(`/api/auth/${mode}`, body));
+      this._session.set(session);
+      this.restored = Promise.resolve();
       return { ok: true };
     } catch (error) {
       return { ok: false, message: authErrorMessage(error, mode) };
     }
   }
 
-  signOut(): void {
-    sessionStorage.removeItem(TOKEN_KEY);
-    this._token.set(null);
+  /** Ends the session on the server (which clears the cookie) and locally. */
+  async signOut(): Promise<void> {
+    this.forget();
+    try {
+      await firstValueFrom(this.http.post<void>('/api/auth/logout', null));
+    } catch {
+      // The local session is gone either way; the cookie expires on its own within the hour.
+    }
+  }
+
+  /** Drops the local session without calling the server, e.g. after the server rejected the cookie. */
+  forget(): void {
+    this._session.set(null);
+    this.restored = Promise.resolve();
   }
 }
 

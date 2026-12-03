@@ -20,7 +20,8 @@ import java.util.UUID;
 @Table(name = "tasks", indexes = {
         @Index(name = "idx_tasks_status", columnList = "status"),
         @Index(name = "idx_tasks_assignee", columnList = "assignee"),
-        @Index(name = "idx_tasks_due_date", columnList = "due_date")
+        @Index(name = "idx_tasks_due_date", columnList = "due_date"),
+        @Index(name = "idx_tasks_owner", columnList = "owner_id")
 })
 public class Task {
 
@@ -51,12 +52,18 @@ public class Task {
 
     private LocalDate dueDate;
 
+    /** The account that created the task; null for sample tasks and tasks from before owners existed. */
+    @Column(name = "owner_id", updatable = false)
+    private UUID ownerId;
+
     protected Task() {
         // for JPA
     }
 
-    public Task(String title, String description, String assignee, TaskStatus status, TaskPriority priority, LocalDate dueDate) {
+    public Task(String title, String description, String assignee, TaskStatus status, TaskPriority priority,
+                LocalDate dueDate, UUID ownerId) {
         update(title, description, assignee, status, priority, dueDate);
+        this.ownerId = ownerId;
     }
 
     public void update(String title, String description, String assignee, TaskStatus status, TaskPriority priority, LocalDate dueDate) {
@@ -79,4 +86,5 @@ public class Task {
     public TaskStatus getStatus() { return status; }
     public TaskPriority getPriority() { return priority; }
     public LocalDate getDueDate() { return dueDate; }
+    public UUID getOwnerId() { return ownerId; }
 }

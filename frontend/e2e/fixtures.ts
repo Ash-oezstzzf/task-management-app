@@ -1,16 +1,37 @@
 import { randomUUID } from 'node:crypto';
-import { Page, expect, test as base } from '@playwright/test';
+import { APIRequestContext, Cookie, Page, expect, test as base } from '@playwright/test';
 
 export interface Account {
   email: string;
   password: string;
-  token: string;
+  /** The HttpOnly session cookie issued at registration, for API-level checks. */
+  session: Cookie;
+}
+
+export const SESSION_COOKIE = '__Host-taskflow-session';
+
+/**
+ * Registers through the API the way the app does: fetch the CSRF cookie first, then echo it in the
+ * X-XSRF-TOKEN header. Returns the session cookie the server set.
+ */
+export async function registerViaApi(api: APIRequestContext, email: string, password: string): Promise<Cookie> {
+  await api.get('/api/auth/session');
+  const xsrf = (await api.storageState()).cookies.find(cookie => cookie.name === 'XSRF-TOKEN');
+  expect(xsrf, 'the server hands out a CSRF cookie').toBeDefined();
+  const response = await api.post('/api/auth/register', {
+    data: { email, password },
+    headers: { 'X-XSRF-TOKEN': xsrf!.value }
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  const session = (await api.storageState()).cookies.find(cookie => cookie.name === SESSION_COOKIE);
+  expect(session, 'the server sets the session cookie').toBeDefined();
+  return session!;
 }
 
 /**
  * account: one real user per worker, registered through the API (keeps tests fast and well under
  * the sign-in rate limit).
- * signedIn: a page that starts with that user's session, in English.
+ * signedIn: a page whose browser already holds that user's session cookie, in English.
  */
 export const test = base.extend<{ signedIn: Page }, { account: Account }>({
   account: [
@@ -18,24 +39,18 @@ export const test = base.extend<{ signedIn: Page }, { account: Account }>({
       const api = await playwright.request.newContext({ baseURL: workerInfo.project.use.baseURL });
       const email = `e2e-${Date.now()}-${workerInfo.workerIndex}@example.test`;
       const password = `e2e-${randomUUID()}`;
-      const response = await api.post('/api/auth/register', { data: { email, password } });
-      expect(response.status(), await response.text()).toBe(201);
-      const { token } = (await response.json()) as { token: string };
-      await use({ email, password, token });
+      const session = await registerViaApi(api, email, password);
+      await use({ email, password, session });
       await api.dispose();
     },
     { scope: 'worker' }
   ],
 
   signedIn: async ({ page, account }, use) => {
-    await page.addInitScript(token => {
-      // Only on the first load of the tab, so sign-out tests can really sign out.
-      if (!sessionStorage.getItem('e2e-init')) {
-        sessionStorage.setItem('e2e-init', '1');
-        sessionStorage.setItem('task-token', token);
-      }
+    await page.context().addCookies([account.session]);
+    await page.addInitScript(() => {
       if (!localStorage.getItem('taskflow-lang')) localStorage.setItem('taskflow-lang', 'en');
-    }, account.token);
+    });
     await use(page);
   }
 });

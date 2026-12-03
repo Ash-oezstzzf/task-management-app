@@ -1,10 +1,76 @@
-# Security configuration
+# Security
 
-- IDs returned to clients are random UUIDs. Existing numeric primary keys remain internal so this migration preserves rows and existing relationships.
-- Public registration always creates `USER`; request JSON cannot assign a role. APIs require a signed, one-hour bearer token. Only `/api/admin/**` requires `ADMIN`.
-- To promote a verified account, use an authenticated database administrator connection and run `UPDATE app_users SET app_role='ADMIN' WHERE email=lower('account@example.test');`. Ask the account holder to sign in again so the new role is in its token. Never expose database credentials or add a public role-changing route.
-- Passwords are BCrypt hashes. Auth inputs enforce email format and a 12–72 character password. Task fields have length limits and strip control characters; Angular renders values with interpolation (HTML-escaped) and the UI must not use `innerHTML` or bypass Angular sanitization.
-- CORS accepts only `CORS_ALLOWED_ORIGINS`; set exact origins. A restrictive CSP and Spring Security's standard security headers are enabled. Use HTTPS in deployment.
-- In-memory rate limits: 10 auth requests/minute and 120 other API requests/minute per IP and instance. Use a shared limiter before scaling. Do not trust caller-supplied forwarding headers at the app.
-- Logs capture request ID, method, route, status, and elapsed time, never request bodies, credentials, JWTs, or password hashes. Health is at `/actuator/health`; alert on failed health checks, 5xx spikes, and repeated 429 responses.
-- Blue/green deployment/rollback: `deploy/blue-green/README.md`. Keep `.env` local and out of Git.
+Taskflow is a public demo, so it is built and tested as if it were exposed to the internet, because it is. This document covers what is protected, against whom, how, and what is deliberately left open.
+
+## Reporting a vulnerability
+
+Please open a [private security advisory](../../security/advisories/new) on this repository instead of a public issue. Do not include real personal data in reports.
+
+## Threat model
+
+**Assets:** user accounts (email and password hash), session tokens, task data, the signing secret (`JWT_SECRET`), database credentials, and availability of the free-tier deployment.
+
+**Actors:** anonymous internet visitors and bots; signed-in users acting against other users' tasks; malicious websites the user visits while signed in; someone who obtains a copy of the logs; compromised dependencies or CI actions.
+
+**Trust boundaries:** browser ↔ Render's HTTPS proxy ↔ Spring Boot app ↔ PostgreSQL. Only the app talks to the database. The browser is untrusted: every rule is enforced on the server, and the UI only mirrors it (e.g. hiding a delete button).
+
+| Threat (STRIDE) | Example | Mitigation |
+|---|---|---|
+| Spoofing | Forged or tampered token, password guessing | Signed HS256 JWT checked for signature, issuer and expiry (Spring Security / Nimbus); BCrypt; lockout after 5 failures for 15 min; 10 sign-in requests per minute per IP |
+| Tampering | Cross-site request forgery with the user's cookie | SameSite=Strict cookie **and** double-submit CSRF token (`XSRF-TOKEN` cookie → `X-XSRF-TOKEN` header) on every state-changing request |
+| Tampering | A user edits or deletes someone else's task | Ownership check in the service layer: only the creator or an admin may edit or delete (403 otherwise) |
+| Repudiation | "I didn't delete that" | Audit log of sign-ins, lockouts, denied access and task changes, with user id, client IP and request id |
+| Information disclosure | Token theft through XSS | Token only in an HttpOnly cookie; strict nonce-based CSP without `unsafe-inline`; Angular escapes all interpolated text |
+| Information disclosure | Account discovery | Same error and similar timing for "no such account" and "wrong password"; lockout gives the same message |
+| Information disclosure | Error details, internal endpoints | Generic error bodies with a request id; only `/actuator/health` published; API docs off in production |
+| Denial of service | Credential stuffing, sign-up floods, API hammering | Per-IP limits (sign-in, API, sign-ups per hour) using the real client IP from the trusted proxy; honeypot field against sign-up bots |
+| Elevation of privilege | Self-assigning the admin role | Registration always creates `USER`; the role is only changeable in the database; `/api/admin/**` requires `ROLE_ADMIN` |
+
+## Controls by OWASP Top 10 (2025)
+
+| Category | What Taskflow does | Verified by |
+|---|---|---|
+| A01 Broken Access Control | Deny-by-default for `/api/**`; admin routes need `ROLE_ADMIN`; task ownership enforced server-side; random UUIDs instead of guessable ids | `TaskApiTests`, `security.e2e.ts` |
+| A02 Security Misconfiguration | CSP with per-request nonce, HSTS (1 year), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP same-origin; actuator limited to health; Swagger UI off unless `API_DOCS_ENABLED=true`; exact CORS origins | `ExposureTests`, ZAP baseline |
+| A03 Software Supply Chain Failures | Lockfiles; `npm audit` in CI; Dependabot for Maven, npm, Actions and Docker; Trivy scan of the production image; every GitHub Action pinned to a commit SHA | CI, `image-scan.yml` |
+| A04 Cryptographic Failures | HTTPS only (HSTS); `Secure` + `__Host-` cookie; HS256 with a ≥256-bit secret from the environment; BCrypt for passwords | `AuthTokenTests` |
+| A05 Injection | JPA with bound parameters only; Bean Validation on every request DTO; control characters stripped; no `innerHTML` in Angular; CSP as a second line against XSS | `TaskApiTests`, XSS e2e test, CodeQL |
+| A06 Insecure Design | Threat model above; DTOs so clients cannot set internal fields (owner, role, ids); failure counts persist even when sign-in fails | Design review, tests |
+| A07 Authentication Failures | 12–72 character passwords; lockout; rate limits; one-hour tokens; sign-out clears the cookie; stale cookies cannot block sign-in | `AuthTokenTests`, `auth.e2e.ts` |
+| A08 Software or Data Integrity Failures | Signed tokens verified on every request (no `alg: none`); Flyway-versioned schema; images built from pinned base images in CI | `AuthTokenTests`, Testcontainers tests |
+| A09 Security Logging and Alerting Failures | Request log with request id; separate `audit` logger; emails only as hashes in logs; no bodies, passwords, tokens or hashes logged; Micrometer counters for sign-ins, lockouts and task activity | Code review |
+| A10 Mishandling of Exceptional Conditions | Central error handler: 4xx with a safe message, 5xx with only a request id; `/error` never shows stack traces | `ExposureTests` |
+
+The checks follow the intent of the OWASP ASVS level 1 requirements for session management (V3), access control (V4) and input validation (V5).
+
+## Automated checks
+
+| Check | Where | Fails the build when |
+|---|---|---|
+| Unit, API and security tests (JUnit, MockMvc) | `ci.yml` → verify | any test fails |
+| PostgreSQL integration tests (Testcontainers) | `ci.yml` → verify | migration, schema validation or API fails on real PostgreSQL |
+| Dependency audit (`npm audit`) | `ci.yml` → verify | a high or critical advisory affects production dependencies |
+| End-to-end and accessibility tests (Playwright, axe) | `ci.yml` → e2e | any test fails, including CSRF, cookie flags, forged tokens, stored XSS and CSP violations |
+| OWASP ZAP baseline (passive DAST) | `ci.yml` → e2e | a rule marked FAIL in `.zap/rules.tsv` triggers |
+| CodeQL (SAST, `security-extended`) | `codeql.yml` | results appear under Security → Code scanning |
+| Trivy image scan | `image-scan.yml` | a fixable HIGH or CRITICAL vulnerability is in the image |
+| Dependabot | `.github/dependabot.yml` | opens weekly update pull requests |
+
+GitHub secret scanning is on for public repositories. Enabling **push protection** (Settings → Code security) additionally blocks pushes that contain secrets.
+
+## Known limitations (accepted for a demo)
+
+- **Rate limits and lockout are per instance and in memory.** A restart resets them, and several instances would each have their own limits. A shared store (e.g. Redis) would be needed to scale out.
+- **Lockout can be abused to lock someone out for 15 minutes.** This is the usual trade-off against password guessing; the per-IP limit slows it down.
+- **Tokens cannot be revoked before they expire.** Sign-out deletes the cookie, but a copied token stays valid for up to an hour. A denylist or short-lived tokens with refresh would close this.
+- **Registration is open and has no email verification or CAPTCHA.** The honeypot and per-IP limits stop simple bots. Cloudflare Turnstile (free) would stop more, but needs an account outside this repository.
+- **Everyone signed in sees and can move every task.** This is a shared team board by design; editing and deleting are restricted to owners.
+
+## Operations
+
+- Secrets (`JWT_SECRET`, database credentials) come from the environment: Render's settings in production, an untracked `.env` locally. `JWT_SECRET` must be at least 32 bytes; changing it signs everyone out.
+- `SESSION_COOKIE_SECURE` defaults to `true`. Only plain-HTTP test setups outside localhost may set it to `false`.
+- To promote an account to admin, connect to the database as an administrator and run `UPDATE app_users SET app_role='ADMIN' WHERE email=lower('account@example.test');`. The user must sign in again for the role to be in the token. There is deliberately no API for changing roles.
+- To unlock an account early: `UPDATE app_users SET locked_until=NULL, failed_logins=0 WHERE email=lower('account@example.test');`.
+- Watch for failed health checks, 5xx spikes, repeated 429 responses and `audit event=ACCOUNT_LOCKED` lines.
+- Blue/green deployment and rollback: [deploy/blue-green/README.md](deploy/blue-green/README.md).

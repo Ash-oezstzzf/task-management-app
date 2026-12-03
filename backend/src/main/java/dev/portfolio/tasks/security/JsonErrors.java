@@ -12,9 +12,13 @@ final class JsonErrors {
     private JsonErrors() {
     }
 
-    static AuthenticationEntryPoint unauthorized() {
+    /** Also drops the session cookie, so a stale or tampered one is not sent again. */
+    static AuthenticationEntryPoint unauthorized(SessionCookie sessionCookie) {
         return (request, response, exception) -> {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            if (sessionCookie.read(request).isPresent()) {
+                sessionCookie.clear(response);
+            }
             write(response, "Sign in is required.");
         };
     }

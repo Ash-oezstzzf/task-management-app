@@ -44,4 +44,4 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#b42318!import
 .auth-hint,.optional{color:#4b5568}
 .stat-progress .stat-icon,.lane-in_progress .lane-count,.assignee i,.advance-in_progress,.activity-symbol{color:#3b519c}
 .stat-done .stat-icon,.lane-done .lane-count,.advance-done{color:#2f5e48}
-.stat-open .stat-icon,.remove:hover,.due.overdue,.card-meta .due.overdue,.empty-board>span,.delete-mark,.error{color:#9c3d29}
+.stat-open .stat-icon,.remove:hover,.due.overdue,.card-meta .due.overdue,.empty-board>span,.delete-mark,.error{color:#9c3d29}.trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}

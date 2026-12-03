@@ -8,12 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
+import dev.portfolio.tasks.support.Browser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
@@ -52,20 +52,18 @@ class PostgresIntegrationTests {
     @Test
     void theApiWorksEndToEndOnPostgres() throws Exception {
         JsonMapper json = JsonMapper.builder().build();
-        String auth = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"pg-" + UUID.randomUUID() + "@example.test\",\"password\":\"correct-horse-battery\"}"))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String bearer = "Bearer " + json.readTree(auth).get("token").asString();
+        Browser browser = new Browser(mvc).open();
+        browser.register("pg-" + UUID.randomUUID() + "@example.test", "correct-horse-battery").andExpect(status().isCreated());
 
-        String created = mvc.perform(post("/api/tasks").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+        String created = browser.perform(post("/api/tasks")
                         .content("{\"title\":\"On Postgres\",\"assignee\":\"Sample User\",\"dueDate\":\"2030-05-01\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String id = json.readTree(created).get("id").asString();
 
-        mvc.perform(patch("/api/tasks/" + id + "/status").header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+        browser.perform(patch("/api/tasks/" + id + "/status")
                         .content("{\"status\":\"IN_PROGRESS\"}"))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/tasks?status=IN_PROGRESS").header("Authorization", bearer))
+        browser.perform(get("/api/tasks?status=IN_PROGRESS"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == '" + id + "')].dueDate").value("2030-05-01"));
 

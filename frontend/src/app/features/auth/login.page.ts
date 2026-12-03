@@ -34,7 +34,9 @@ export class LoginPage {
     password: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(PASSWORD_MAX)]
-    })
+    }),
+    /** Honeypot: hidden from people and assistive tech, so only sign-up bots fill it in (the server rejects those). */
+    website: new FormControl('', { nonNullable: true })
   });
 
   toggleMode(): void {
@@ -60,8 +62,8 @@ export class LoginPage {
     if (this.busy()) return;
     this.busy.set(true);
     this.serverError.set(null);
-    const { email, password } = this.form.getRawValue();
-    const result = await this.auth.authenticate(this.mode(), email, password);
+    const { email, password, website } = this.form.getRawValue();
+    const result = await this.auth.authenticate(this.mode(), email, password, website);
     this.busy.set(false);
     if (result.ok) {
       this.form.reset();

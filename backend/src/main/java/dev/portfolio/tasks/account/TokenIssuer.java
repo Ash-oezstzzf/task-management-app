@@ -17,7 +17,8 @@ public class TokenIssuer {
 
     public static final String ISSUER = "task-api";
     public static final String ROLE_CLAIM = "role";
-    static final Duration LIFETIME = Duration.ofHours(1);
+    public static final String EMAIL_CLAIM = "email";
+    public static final Duration LIFETIME = Duration.ofHours(1);
 
     private final JwtEncoder encoder;
     private final Clock clock;
@@ -32,16 +33,18 @@ public class TokenIssuer {
         this.clock = clock;
     }
 
-    public String issue(AppUser user) {
+    public IssuedToken issue(AppUser user) {
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
-                .subject(user.getEmail())
+                .subject(user.getId().toString())
+                .claim(EMAIL_CLAIM, user.getEmail())
                 .issuedAt(now)
                 .expiresAt(now.plus(LIFETIME))
                 .claim(ROLE_CLAIM, user.getRole().name())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        String value = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return new IssuedToken(value, now.plus(LIFETIME));
     }
 }

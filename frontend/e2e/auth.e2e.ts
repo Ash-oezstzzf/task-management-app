@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from './fixtures';
+import { SESSION_COOKIE, expect, test } from './fixtures';
 
 test.describe('Signing in', () => {
   test.beforeEach(async ({ page }) => {
@@ -15,7 +15,8 @@ test.describe('Signing in', () => {
   test('validates the form in the browser before contacting the server', async ({ page }) => {
     const authCalls: string[] = [];
     page.on('request', request => {
-      if (request.url().includes('/api/auth/')) authCalls.push(request.url());
+      // Sign-in and sign-up attempts only; the read-only session check on page load is expected.
+      if (request.method() === 'POST' && request.url().includes('/api/auth/')) authCalls.push(request.url());
     });
     await page.goto('/login');
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -61,7 +62,7 @@ test.describe('Signing in', () => {
 
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/login$/);
-    expect(await page.evaluate(() => sessionStorage.getItem('task-token'))).toBeNull();
+    expect((await page.context().cookies()).map(cookie => cookie.name)).not.toContain(SESSION_COOKIE);
     await page.goto('/board');
     await expect(page).toHaveURL(/\/login$/);
   });
