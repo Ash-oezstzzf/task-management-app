@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthMode, AuthService } from '../../core/auth/auth.service';
+import { TranslationKey } from '../../core/i18n/en';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 72;
@@ -15,18 +17,17 @@ export const PASSWORD_MAX = 72;
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly i18n = inject(I18nService);
 
   /** ?reason=expired when the interceptor signed the user out. */
   readonly reason = input<string | undefined>();
 
   readonly mode = signal<AuthMode>('login');
   readonly busy = signal(false);
-  readonly serverError = signal<string | null>(null);
-  readonly heading = computed(() => (this.mode() === 'login' ? 'Welcome back' : 'Create your account'));
-  readonly notice = computed(() => (this.reason() === 'expired' ? 'Your session expired. Please sign in again.' : null));
+  readonly serverError = signal<TranslationKey | null>(null);
+  readonly expired = computed(() => this.reason() === 'expired');
 
-  readonly passwordMin = PASSWORD_MIN;
-  readonly passwordMax = PASSWORD_MAX;
+  readonly lengthParams = { min: PASSWORD_MIN, max: PASSWORD_MAX };
 
   readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(254)] }),
@@ -45,10 +46,10 @@ export class LoginPage {
   fieldError(name: 'email' | 'password'): string | null {
     const control = this.form.controls[name];
     if (!control.touched || control.valid) return null;
-    if (control.hasError('required')) return name === 'email' ? 'Enter your email address.' : 'Enter your password.';
-    if (control.hasError('email')) return 'Enter a valid email address.';
-    if (control.hasError('minlength') || control.hasError('maxlength')) return `Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
-    return 'Check this field.';
+    if (control.hasError('required')) return this.i18n.t(name === 'email' ? 'login.err.emailRequired' : 'login.err.passwordRequired');
+    if (control.hasError('email')) return this.i18n.t('login.err.emailInvalid');
+    if (control.hasError('minlength') || control.hasError('maxlength')) return this.i18n.t('login.err.passwordLength', this.lengthParams);
+    return this.i18n.t('login.err.field');
   }
 
   async submit(): Promise<void> {

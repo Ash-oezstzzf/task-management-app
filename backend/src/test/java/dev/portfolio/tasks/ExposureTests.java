@@ -31,6 +31,18 @@ class ExposureTests {
     }
 
     @Test
+    void signInAttemptsAreRateLimitedPerClient() throws Exception {
+        for (int attempt = 1; attempt <= 11; attempt++) {
+            var result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
+                    .with(request -> { request.setRemoteAddr("203.0.113.77"); return request; })
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"nobody@example.test\",\"password\":\"wrong-password-123\"}"));
+            if (attempt <= 10) result.andExpect(status().isUnauthorized());
+            else result.andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"));
+        }
+    }
+
+    @Test
     void directRequestsToTheErrorPathAreAPlainNotFound() throws Exception {
         mvc.perform(get("/error"))
                 .andExpect(status().isNotFound())

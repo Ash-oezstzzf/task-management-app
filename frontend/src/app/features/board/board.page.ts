@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { label } from '../../core/tasks/task-labels';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { StatusFilter, TASK_STATUSES, TaskItem } from '../../core/tasks/task.model';
 import { TaskStore } from '../../core/tasks/task.store';
 import { UiStateService } from '../../core/ui/ui-state.service';
@@ -15,8 +15,8 @@ import { TaskCardComponent } from './task-card.component';
 export class BoardPage {
   protected readonly store = inject(TaskStore);
   protected readonly ui = inject(UiStateService);
+  protected readonly i18n = inject(I18nService);
   protected readonly statuses = TASK_STATUSES;
-  protected readonly label = label;
 
   /** The task waiting for delete confirmation. */
   protected readonly pendingDelete = signal<TaskItem | null>(null);

@@ -55,7 +55,7 @@ describe('TaskStore', () => {
     req.flush({ id: 't-4', title: 'New', description: null, assignee: 'Ada', status: 'TODO', priority: 'LOW', dueDate: null });
     expect(await saving).toBe(true);
     expect(store.tasks()[0].id).toBe('t-4');
-    expect(store.activity()[0].message).toContain('Added “New” for Ada');
+    expect(store.activity()[0]).toMatchObject({ key: 'log.added', title: 'New', assignee: 'Ada' });
   });
 
   it('marks a task as updating while its status changes, then applies the result', async () => {
@@ -75,7 +75,7 @@ describe('TaskStore', () => {
     http.expectOne('/api/tasks/t-2').flush({ error: 'boom' }, { status: 500, statusText: 'Server Error' });
     expect(await removing).toBe(false);
     expect(store.tasks().length).toBe(3);
-    expect(store.error()).toBe('Task could not be deleted.');
+    expect(store.error()).toBe('error.delete');
   });
 
   it('stays quiet on 401 because the interceptor handles sign-out', async () => {

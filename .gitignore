@@ -11,3 +11,6 @@ frontend/.env
 /backend/data/*.lock.db
 /backend/data/*.temp.db
 .env
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/

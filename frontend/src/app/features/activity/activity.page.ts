@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { TaskStore } from '../../core/tasks/task.store';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { ActivityEntry, TaskStore } from '../../core/tasks/task.store';
 import { UiStateService } from '../../core/ui/ui-state.service';
 
 @Component({
@@ -11,37 +12,38 @@ import { UiStateService } from '../../core/ui/ui-state.service';
     <section class="activity-page">
       <div class="page-heading">
         <div>
-          <p class="eyebrow">TEAM WORKSPACE <span aria-hidden="true">•</span> SESSION LOG</p>
-          <h1>Team activity.</h1>
-          <p class="subtitle">Changes made to the board during this session.</p>
+          <p class="eyebrow">{{ i18n.t('board.eyebrow') }} <span aria-hidden="true">•</span> {{ i18n.t('activity.eyebrow') }}</p>
+          <h1>{{ i18n.t('activity.heading') }}</h1>
+          <p class="subtitle">{{ i18n.t('activity.subtitle') }}</p>
         </div>
-        <button class="primary" type="button" (click)="ui.openTaskForm()">＋ New task</button>
+        <button class="primary" type="button" (click)="ui.openTaskForm()"><span aria-hidden="true">＋</span> {{ i18n.t('nav.newTask') }}</button>
       </div>
       <section class="activity-panel" aria-labelledby="activity-heading">
         <div class="activity-head">
           <span class="activity-symbol" aria-hidden="true">◷</span>
           <div>
-            <b id="activity-heading">Recent changes</b>
-            <small>{{ store.activity().length }} action{{ store.activity().length === 1 ? '' : 's' }} this session</small>
+            <h2 id="activity-heading" class="activity-title">{{ i18n.t('activity.recent') }}</h2>
+            <small>{{ i18n.plural('activity.count', store.activity().length) }}</small>
           </div>
         </div>
-        <ol class="activity-list">
-          @for (entry of store.activity(); track entry.id) {
-            <li class="activity-entry">
-              <span class="activity-line" aria-hidden="true"></span>
-              <div>
-                <p>{{ entry.message }}</p>
-                <time [attr.datetime]="entry.at.toISOString()">{{ entry.at | date: 'shortTime' }}</time>
-              </div>
-            </li>
-          }
-        </ol>
-        @if (store.activity().length === 0) {
+        @if (store.activity().length) {
+          <ol class="activity-list">
+            @for (entry of store.activity(); track entry.id) {
+              <li class="activity-entry">
+                <span class="activity-line" aria-hidden="true"></span>
+                <div>
+                  <p>{{ describe(entry) }}</p>
+                  <time [attr.datetime]="entry.at.toISOString()">{{ entry.at | date: 'shortTime' : undefined : i18n.locale() }}</time>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
           <div class="activity-empty">
             <span aria-hidden="true">◷</span>
-            <h2>No activity yet</h2>
-            <p>When someone adds, moves, or removes a task, the change will appear here.</p>
-            <button class="primary" type="button" (click)="ui.openTaskForm()">Add the first task</button>
+            <h3>{{ i18n.t('activity.emptyTitle') }}</h3>
+            <p>{{ i18n.t('activity.emptyText') }}</p>
+            <button class="primary" type="button" (click)="ui.openTaskForm()">{{ i18n.t('activity.emptyAction') }}</button>
           </div>
         }
       </section>
@@ -51,4 +53,13 @@ import { UiStateService } from '../../core/ui/ui-state.service';
 export class ActivityPage {
   protected readonly store = inject(TaskStore);
   protected readonly ui = inject(UiStateService);
+  protected readonly i18n = inject(I18nService);
+
+  protected describe(entry: ActivityEntry): string {
+    return this.i18n.t(entry.key, {
+      title: entry.title,
+      assignee: entry.assignee ?? '',
+      status: entry.status ? this.i18n.status(entry.status) : ''
+    });
+  }
 }

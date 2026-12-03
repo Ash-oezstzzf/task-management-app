@@ -9,39 +9,39 @@
     (click)="$event.stopPropagation()">
     <div class="dialog-head">
       <div>
-        <p class="eyebrow">QUICK ADD</p>
-        <h2 id="create-title">Create a task</h2>
+        <p class="eyebrow">{{ i18n.t('form.eyebrow') }}</p>
+        <h2 id="create-title">{{ i18n.t('form.heading') }}</h2>
       </div>
-      <button type="button" class="close" aria-label="Close task form" (click)="closed.emit()">×</button>
+      <button type="button" class="close" [attr.aria-label]="i18n.t('form.close')" (click)="closed.emit()">×</button>
     </div>
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <label for="task-title">Task title</label>
+      <label for="task-title">{{ i18n.t('form.title') }}</label>
       <input
         id="task-title"
         formControlName="title"
         autofocus
         [attr.maxlength]="limits.title"
-        placeholder="e.g. Review launch checklist"
+        [placeholder]="i18n.t('form.titlePlaceholder')"
         [attr.aria-invalid]="fieldError('title') ? 'true' : null"
         [attr.aria-describedby]="fieldError('title') ? 'task-title-error' : null" />
       @if (fieldError('title'); as message) {
         <small class="field-error" id="task-title-error">{{ message }}</small>
       }
 
-      <label for="task-description">Details <span class="optional">Optional</span></label>
+      <label for="task-description">{{ i18n.t('form.details') }} <span class="optional">{{ i18n.t('form.optional') }}</span></label>
       <textarea
         id="task-description"
         formControlName="description"
         rows="3"
         [attr.maxlength]="limits.description"
-        placeholder="Add context for the team"></textarea>
+        [placeholder]="i18n.t('form.detailsPlaceholder')"></textarea>
 
-      <label for="task-assignee">Assignee</label>
+      <label for="task-assignee">{{ i18n.t('form.assignee') }}</label>
       <input
         id="task-assignee"
         formControlName="assignee"
         [attr.maxlength]="limits.assignee"
-        placeholder="Team member"
+        [placeholder]="i18n.t('form.assigneePlaceholder')"
         [attr.aria-invalid]="fieldError('assignee') ? 'true' : null"
         [attr.aria-describedby]="fieldError('assignee') ? 'task-assignee-error' : null" />
       @if (fieldError('assignee'); as message) {
@@ -49,22 +49,22 @@
       }
 
       <div class="form-row">
-        <label>Priority
+        <label>{{ i18n.t('form.priority') }}
           <select formControlName="priority">
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
+            @for (priority of priorities; track priority) {
+              <option [value]="priority">{{ i18n.priorityOption(priority) }}</option>
+            }
           </select>
         </label>
-        <label>Due date<input type="date" formControlName="dueDate" /></label>
+        <label>{{ i18n.t('form.due') }}<input type="date" formControlName="dueDate" /></label>
       </div>
 
-      @if (saveError(); as message) {
-        <p class="error" role="alert">{{ message }}</p>
+      @if (saveFailed()) {
+        <p class="error" role="alert">{{ i18n.t('error.save') }}</p>
       }
       <div class="dialog-actions">
-        <button class="secondary" type="button" (click)="closed.emit()">Cancel</button>
-        <button class="primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Add task' }}</button>
+        <button class="secondary" type="button" (click)="closed.emit()">{{ i18n.t('form.cancel') }}</button>
+        <button class="primary" type="submit" [disabled]="saving()">{{ i18n.t(saving() ? 'form.saving' : 'form.save') }}</button>
       </div>
     </form>
   </section>

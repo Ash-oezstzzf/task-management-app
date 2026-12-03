@@ -1,81 +1,83 @@
 <section id="board">
   <div class="page-heading">
     <div>
-      <p class="eyebrow">TEAM WORKSPACE <span aria-hidden="true">•</span> OVERVIEW</p>
-      <h1>Make progress visible.</h1>
-      <p class="subtitle">A shared place to plan the work and keep it moving.</p>
+      <p class="eyebrow">{{ i18n.t('board.eyebrow') }} <span aria-hidden="true">•</span> {{ i18n.t('board.overview') }}</p>
+      <h1>{{ i18n.t('board.title') }}</h1>
+      <p class="subtitle">{{ i18n.t('board.subtitle') }}</p>
     </div>
-    <div class="date-stamp"><span class="date-dot" aria-hidden="true"></span> Live task board</div>
+    <div class="date-stamp"><span class="date-dot" aria-hidden="true"></span> {{ i18n.t('board.live') }}</div>
   </div>
 
-  <section class="stats" aria-label="Task summary">
-    <article class="stat-open"><span class="stat-icon" aria-hidden="true">↗</span><div><small>Open tasks</small><strong>{{ store.openCount() }}</strong></div><span class="stat-note">Ready to pick up</span></article>
-    <article class="stat-progress"><span class="stat-icon" aria-hidden="true">◷</span><div><small>In progress</small><strong>{{ store.inProgressCount() }}</strong></div><span class="stat-note">Moving forward</span></article>
-    <article class="stat-done"><span class="stat-icon" aria-hidden="true">✓</span><div><small>Completed</small><strong>{{ store.doneCount() }}</strong></div><span class="stat-note">Work delivered</span></article>
+  <section class="stats" [attr.aria-label]="i18n.t('board.summary')">
+    <article class="stat-open"><span class="stat-icon" aria-hidden="true">↗</span><div><small>{{ i18n.t('board.stat.open') }}</small><strong>{{ store.openCount() }}</strong></div><span class="stat-note">{{ i18n.t('board.stat.openNote') }}</span></article>
+    <article class="stat-progress"><span class="stat-icon" aria-hidden="true">◷</span><div><small>{{ i18n.t('board.stat.progress') }}</small><strong>{{ store.inProgressCount() }}</strong></div><span class="stat-note">{{ i18n.t('board.stat.progressNote') }}</span></article>
+    <article class="stat-done"><span class="stat-icon" aria-hidden="true">✓</span><div><small>{{ i18n.t('board.stat.done') }}</small><strong>{{ store.doneCount() }}</strong></div><span class="stat-note">{{ i18n.t('board.stat.doneNote') }}</span></article>
   </section>
 
-  <section class="board-panel" [attr.aria-busy]="store.loading()">
+  <section class="board-panel" [attr.aria-busy]="store.loading()" aria-labelledby="board-heading">
     <div class="board-toolbar">
       <div>
-        <p class="eyebrow">YOUR TEAM</p>
-        <h2>Task board <span class="total-count">{{ store.visibleTasks().length }}</span></h2>
+        <p class="eyebrow">{{ i18n.t('board.team') }}</p>
+        <h2 id="board-heading">{{ i18n.t('board.heading') }} <span class="total-count">{{ store.visibleTasks().length }}</span></h2>
       </div>
       <div class="filters">
         <label class="search">
           <span aria-hidden="true">⌕</span>
           <input
             type="search"
-            aria-label="Search tasks"
-            placeholder="Search tasks or assignees"
+            [attr.aria-label]="i18n.t('board.search')"
+            [placeholder]="i18n.t('board.searchPlaceholder')"
             maxlength="100"
             [value]="store.query()"
             (input)="store.query.set($any($event.target).value)" />
         </label>
         <label class="status-filter">
-          <span class="sr-only">Filter tasks by status</span>
+          <span class="sr-only">{{ i18n.t('board.filter') }}</span>
           <select [value]="store.filter()" (change)="setFilter($any($event.target).value)">
-            <option value="ALL">All statuses</option>
-            <option value="TODO">To do</option>
-            <option value="IN_PROGRESS">In progress</option>
-            <option value="DONE">Done</option>
+            <option value="ALL">{{ i18n.t('board.filter.all') }}</option>
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ i18n.status(status) }}</option>
+            }
           </select>
         </label>
-        <button class="refresh" type="button" aria-label="Refresh tasks" [disabled]="store.loading()" (click)="store.load()">↻</button>
+        <button class="refresh" type="button" [attr.aria-label]="i18n.t('board.refresh')" [disabled]="store.loading()" (click)="store.load()">↻</button>
       </div>
     </div>
 
-    @if (store.error(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
+    @if (store.error(); as key) {
+      <p class="error" role="alert">{{ i18n.t(key) }}</p>
     }
 
     <div class="board-columns">
       @for (status of statuses; track status) {
         @let tasks = store.columns()[status];
-        <section class="lane" [class]="'lane lane-' + status.toLowerCase()" [attr.aria-labelledby]="'lane-' + status">
+        <section [class]="'lane lane-' + status.toLowerCase()" [attr.aria-labelledby]="'lane-' + status">
           <div class="lane-heading">
-            <div><span class="lane-marker" aria-hidden="true"></span><h3 [id]="'lane-' + status">{{ label(status) }}</h3></div>
-            <span class="lane-count" [attr.aria-label]="tasks.length + ' tasks'">{{ tasks.length }}</span>
+            <div><span class="lane-marker" aria-hidden="true"></span><h3 [id]="'lane-' + status">{{ i18n.status(status) }}</h3></div>
+            <span class="lane-count" [attr.aria-label]="i18n.t('board.laneCount', { count: tasks.length })">{{ tasks.length }}</span>
           </div>
-          <div role="list">
-            @for (task of tasks; track task.id) {
-              <app-task-card
-                [task]="task"
-                [updating]="store.updating().has(task.id)"
-                (advance)="store.advance($event)"
-                (remove)="pendingDelete.set($event)" />
-            } @empty {
-              <p class="lane-empty">Nothing here right now.</p>
-            }
-          </div>
+          @if (tasks.length) {
+            <div role="list">
+              @for (task of tasks; track task.id) {
+                <app-task-card
+                  [task]="task"
+                  [updating]="store.updating().has(task.id)"
+                  (advance)="store.advance($event)"
+                  (remove)="pendingDelete.set($event)" />
+              }
+            </div>
+          } @else {
+            <p class="lane-empty">{{ i18n.t('board.laneEmpty') }}</p>
+          }
         </section>
       }
     </div>
 
     @if (!store.loading() && store.visibleTasks().length === 0) {
       <div class="empty-board">
-        <span aria-hidden="true">✳</span><b>No tasks match these filters</b>
-        <p>Try another search, or create a task for the team.</p>
-        <button class="primary" type="button" (click)="ui.openTaskForm()">Create a task</button>
+        <span aria-hidden="true">✳</span><b>{{ i18n.t('board.emptyTitle') }}</b>
+        <p>{{ i18n.t('board.emptyText') }}</p>
+        <button class="primary" type="button" (click)="ui.openTaskForm()">{{ i18n.t('board.emptyAction') }}</button>
       </div>
     }
   </section>
@@ -93,11 +95,11 @@
       (escape)="pendingDelete.set(null)"
       (click)="$event.stopPropagation()">
       <span class="delete-mark" aria-hidden="true">!</span>
-      <h2 id="delete-title">Delete this task?</h2>
-      <p id="delete-description"><b>{{ task.title }}</b> will be removed from the board.</p>
+      <h2 id="delete-title">{{ i18n.t('delete.title') }}</h2>
+      <p id="delete-description">{{ i18n.t('delete.text', { title: task.title }) }}</p>
       <div>
-        <button class="secondary" type="button" autofocus [disabled]="deleting()" (click)="pendingDelete.set(null)">Keep task</button>
-        <button class="danger" type="button" [disabled]="deleting()" (click)="confirmDelete()">{{ deleting() ? 'Deleting…' : 'Delete task' }}</button>
+        <button class="secondary" type="button" autofocus [disabled]="deleting()" (click)="pendingDelete.set(null)">{{ i18n.t('delete.keep') }}</button>
+        <button class="danger" type="button" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.t(deleting() ? 'delete.deleting' : 'delete.confirm') }}</button>
       </div>
     </section>
   </div>

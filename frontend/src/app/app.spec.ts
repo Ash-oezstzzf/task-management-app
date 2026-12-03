@@ -48,7 +48,10 @@ function type(selector: string, value: string): void {
 }
 
 describe('Taskflow app', () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.setItem('taskflow-lang', 'en');
+  });
 
   afterEach(() => {
     http.verify();
@@ -110,7 +113,7 @@ describe('Taskflow app', () => {
     http.expectOne('/api/tasks').flush(tasks);
     await stable();
 
-    $<HTMLButtonElement>('button[aria-label="Move Prepare release to In Progress"]')!.click();
+    $<HTMLButtonElement>('button[aria-label="Move to In progress: Prepare release"]')!.click();
     await stable();
     http.expectOne('/api/tasks/t-1/status').flush({ ...tasks[0], status: 'IN_PROGRESS' });
     await stable();
@@ -143,6 +146,24 @@ describe('Taskflow app', () => {
     http.expectOne('/api/tasks/t-2').flush(null, { status: 204, statusText: 'No Content' });
     await stable();
     expect(text()).not.toContain('Review launch');
+  });
+
+  it('switches the whole interface to German and back, including the tab title', async () => {
+    await start('/board', true);
+    http.expectOne('/api/tasks').flush(tasks);
+    await stable();
+    expect(document.title).toBe('Board | Taskflow');
+
+    $<HTMLButtonElement>('.topbar .lang-toggle')!.click();
+    await stable();
+    expect(document.documentElement.lang).toBe('de');
+    expect(text()).toContain('Fortschritt sichtbar machen.');
+    expect(text()).toContain('Hohe Priorität');
+    expect($('button[aria-label="Nach „In Arbeit“ verschieben: Prepare release"]')).not.toBeNull();
+
+    $<HTMLButtonElement>('.topbar .lang-toggle')!.click();
+    await stable();
+    expect(text()).toContain('Make progress visible.');
   });
 
   it('signs the user out and explains why when the session expires', async () => {

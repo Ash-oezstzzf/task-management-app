@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { TASK_LIMITS, TaskPriority } from '../../core/tasks/task.model';
 import { TaskStore } from '../../core/tasks/task.store';
 import { DialogFocusDirective } from '../../shared/dialog-focus.directive';
@@ -17,11 +18,13 @@ export function notBlank(control: AbstractControl): ValidationErrors | null {
 })
 export class TaskFormDialog {
   private readonly store = inject(TaskStore);
+  protected readonly i18n = inject(I18nService);
 
   readonly closed = output<void>();
   readonly saving = signal(false);
-  readonly saveError = signal<string | null>(null);
+  readonly saveFailed = signal(false);
   readonly limits = TASK_LIMITS;
+  readonly priorities: readonly TaskPriority[] = ['LOW', 'MEDIUM', 'HIGH'];
 
   readonly form = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(TASK_LIMITS.title)] }),
@@ -34,9 +37,9 @@ export class TaskFormDialog {
   fieldError(name: 'title' | 'assignee' | 'description'): string | null {
     const control = this.form.controls[name];
     if (!control.touched || control.valid) return null;
-    if (control.hasError('required') || control.hasError('blank')) return name === 'title' ? 'Give the task a title.' : 'Name who will do this task.';
-    if (control.hasError('maxlength')) return `Use at most ${TASK_LIMITS[name]} characters.`;
-    return 'Check this field.';
+    if (control.hasError('required') || control.hasError('blank')) return this.i18n.t(name === 'title' ? 'form.err.title' : 'form.err.assignee');
+    if (control.hasError('maxlength')) return this.i18n.t('form.err.max', { max: TASK_LIMITS[name] });
+    return this.i18n.t('form.err.field');
   }
 
   async save(): Promise<void> {
@@ -46,7 +49,7 @@ export class TaskFormDialog {
     }
     if (this.saving()) return;
     this.saving.set(true);
-    this.saveError.set(null);
+    this.saveFailed.set(false);
     const value = this.form.getRawValue();
     const saved = await this.store.create({
       title: value.title.trim(),
@@ -58,6 +61,6 @@ export class TaskFormDialog {
     });
     this.saving.set(false);
     if (saved) this.closed.emit();
-    else this.saveError.set('Task could not be saved. Please retry.');
+    else this.saveFailed.set(true);
   }
 }
