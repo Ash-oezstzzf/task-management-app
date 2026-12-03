@@ -1,3 +1,3 @@
-package dev.portfolio.tasks;
+package dev.portfolio.tasks.task;
 
 public enum TaskStatus { TODO, IN_PROGRESS, DONE }
