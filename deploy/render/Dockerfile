@@ -1,6 +1,6 @@
 # Single-container image for Render: Angular UI served by the Spring Boot API (same origin, no CORS needed).
 # Build context: repository root.
-FROM node:22-alpine AS web
+FROM node:25-alpine AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --ignore-scripts
