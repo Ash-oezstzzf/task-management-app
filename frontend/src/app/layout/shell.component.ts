@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { I18nService } from '../core/i18n/i18n.service';
 import { TaskStore } from '../core/tasks/task.store';
 import { UiStateService } from '../core/ui/ui-state.service';
 import { SettingsDialog } from '../features/settings/settings.dialog';
@@ -16,6 +17,7 @@ import { TaskFormDialog } from '../features/tasks/task-form.dialog';
 export class ShellComponent {
   protected readonly store = inject(TaskStore);
   protected readonly ui = inject(UiStateService);
+  protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 

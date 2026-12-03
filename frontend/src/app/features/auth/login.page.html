@@ -1,13 +1,18 @@
 <main class="auth-screen">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <p class="eyebrow">TASKFLOW</p>
-    <h1>{{ heading() }}</h1>
+    <div class="auth-top">
+      <p class="eyebrow">TASKFLOW</p>
+      <button type="button" class="lang-toggle lang-toggle-light" [attr.aria-label]="i18n.t('nav.switchLanguage')" (click)="i18n.toggle()">
+        {{ i18n.lang() === 'en' ? 'DE' : 'EN' }}
+      </button>
+    </div>
+    <h1>{{ i18n.t(mode() === 'login' ? 'login.welcome' : 'login.create') }}</h1>
 
-    @if (notice(); as message) {
-      <p class="notice" role="status">{{ message }}</p>
+    @if (expired()) {
+      <p class="notice" role="status">{{ i18n.t('login.expired') }}</p>
     }
 
-    <label for="email">Email</label>
+    <label for="email">{{ i18n.t('login.email') }}</label>
     <input
       id="email"
       type="email"
@@ -20,30 +25,30 @@
       <small class="field-error" id="email-error">{{ message }}</small>
     }
 
-    <label for="password">Password</label>
+    <label for="password">{{ i18n.t('login.password') }}</label>
     <input
       id="password"
       type="password"
       formControlName="password"
       [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
-      [attr.maxlength]="passwordMax"
+      [attr.maxlength]="lengthParams.max"
       [attr.aria-invalid]="fieldError('password') ? 'true' : null"
       [attr.aria-describedby]="fieldError('password') ? 'password-error' : mode() === 'register' ? 'password-hint' : null" />
     @if (fieldError('password'); as message) {
       <small class="field-error" id="password-error">{{ message }}</small>
     } @else if (mode() === 'register') {
-      <small class="auth-hint" id="password-hint">Use {{ passwordMin }} to {{ passwordMax }} characters.</small>
+      <small class="auth-hint" id="password-hint">{{ i18n.t('login.passwordHint', lengthParams) }}</small>
     }
 
-    @if (serverError(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
+    @if (serverError(); as key) {
+      <p class="error" role="alert">{{ i18n.t(key) }}</p>
     }
 
     <button class="primary" type="submit" [disabled]="busy()">
-      {{ busy() ? 'Please wait…' : mode() === 'register' ? 'Register' : 'Sign in' }}
+      {{ i18n.t(busy() ? 'login.wait' : mode() === 'register' ? 'login.register' : 'login.signIn') }}
     </button>
     <button class="auth-switch" type="button" (click)="toggleMode()">
-      {{ mode() === 'register' ? 'Already registered? Sign in' : 'Create an account' }}
+      {{ i18n.t(mode() === 'register' ? 'login.toSignIn' : 'login.toRegister') }}
     </button>
   </form>
 </main>

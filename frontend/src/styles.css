@@ -17,3 +17,31 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#b42318!import
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}app-task-card{display:block}
 .topbar>.nav-settings{background:transparent;color:#c9d2ea;border:1px solid #2c3958;border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
 .topbar>.nav-settings:hover{background:#1c2742;color:#fff}
+.lang-toggle{background:transparent;color:#c9d2ea;border:1px solid #2c3958;border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;font-weight:600;letter-spacing:.5px;cursor:pointer}
+.lang-toggle:hover{background:#1c2742;color:#fff}
+.lang-toggle-light{color:#4b5563;border-color:#d7dde7}
+.lang-toggle-light:hover{background:#f3f5f9;color:#111a31}
+.auth-top{display:flex;align-items:center;justify-content:space-between}
+.auth-top .eyebrow{margin:0}
+.language-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px;font-size:14px}
+.language-setting select{padding:8px 10px;border:1px solid #d7dde7;border-radius:8px;font:inherit}
+.activity-title{margin:0;font-size:inherit;font-weight:700}
+
+/* ---- WCAG 2.1 AA colour contrast (>= 4.5:1 for normal text), measured with axe ---- */
+.eyebrow,.subtitle,.date-stamp,.task-description,.card-meta .due,footer span,.optional,.settings-copy,.lane-empty,.activity-entry time{color:#566174}
+.stats small,.stat-note{color:#4b5568}
+.priority{color:#566174}
+.card-meta .due.overdue{color:#a3442f}
+.assignee i{color:#3b519c}
+.advance-in_progress{color:#3b519c}
+.advance-done{color:#3a6651}.activity-head small,.activity-empty p,.density-toggle small,.empty-board p{color:#566174}
+.total-count{color:#465064}
+
+/* ---- Accessible text palette: every text colour >= 4.5:1 on all light surfaces (#fff .. #dbe1eb) ---- */
+.eyebrow,.subtitle,.date-stamp,.stats small,.stat-note,.total-count,.search,.refresh,.lane-count,.priority,.remove,
+.task-description,.assignee,.due,.advance,.lane-empty,.empty-board,.empty-board p,.activity-head small,.activity-empty p,
+.close,.dialog form>label,.form-row label,.secondary,.settings-copy,.density-toggle small,.confirm-dialog p,footer,footer span,
+.auth-hint,.optional{color:#4b5568}
+.stat-progress .stat-icon,.lane-in_progress .lane-count,.assignee i,.advance-in_progress,.activity-symbol{color:#3b519c}
+.stat-done .stat-icon,.lane-done .lane-count,.advance-done{color:#2f5e48}
+.stat-open .stat-icon,.remove:hover,.due.overdue,.card-meta .due.overdue,.empty-board>span,.delete-mark,.error{color:#9c3d29}

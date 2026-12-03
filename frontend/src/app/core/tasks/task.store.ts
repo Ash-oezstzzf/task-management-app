@@ -1,13 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { TranslationKey } from '../i18n/en';
 import { TaskApiService } from './task-api.service';
-import { label, nextStatus } from './task-labels';
+import { nextStatus } from './task-labels';
 import { NewTask, StatusFilter, TaskItem, TaskStatus } from './task.model';
 
+/** A logged change; the UI turns it into text in the current language. */
 export interface ActivityEntry {
   id: number;
-  message: string;
+  key: 'log.added' | 'log.moved' | 'log.removed';
+  title: string;
+  assignee?: string;
+  status?: TaskStatus;
   at: Date;
 }
 
@@ -16,6 +21,7 @@ const MAX_ACTIVITY = 20;
 /**
  * Signal-based state for the task board: the tasks, the user's filters, request state and the
  * session activity log. Components read the signals; only the store talks to the API.
+ * Errors and log entries are translation keys, so they follow the user's language.
  */
 @Injectable({ providedIn: 'root' })
 export class TaskStore {
@@ -23,7 +29,7 @@ export class TaskStore {
 
   private readonly _tasks = signal<TaskItem[]>([]);
   private readonly _loading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _error = signal<TranslationKey | null>(null);
   private readonly _updating = signal<ReadonlySet<string>>(new Set());
   private readonly _activity = signal<ActivityEntry[]>([]);
   private activityId = 0;
@@ -65,7 +71,7 @@ export class TaskStore {
       this._tasks.set(await firstValueFrom(this.api.list()));
       this._error.set(null);
     } catch (error) {
-      if (!isUnauthorized(error)) this._error.set('Could not reach the task API. Please try again.');
+      if (!isUnauthorized(error)) this._error.set('error.load');
     } finally {
       this._loading.set(false);
     }
@@ -76,11 +82,11 @@ export class TaskStore {
     try {
       const created = await firstValueFrom(this.api.create(task));
       this._tasks.update(tasks => [created, ...tasks]);
-      this.log(`Added “${created.title}” for ${created.assignee}.`);
+      this.log({ key: 'log.added', title: created.title, assignee: created.assignee });
       this._error.set(null);
       return true;
     } catch (error) {
-      if (!isUnauthorized(error)) this._error.set('Task could not be saved. Please retry.');
+      if (!isUnauthorized(error)) this._error.set('error.save');
       return false;
     }
   }
@@ -92,10 +98,10 @@ export class TaskStore {
     try {
       const updated = await firstValueFrom(this.api.setStatus(task.id, nextStatus(task.status)));
       this._tasks.update(tasks => tasks.map(item => (item.id === updated.id ? updated : item)));
-      this.log(`Moved “${updated.title}” to ${label(updated.status)}.`);
+      this.log({ key: 'log.moved', title: updated.title, status: updated.status });
       this._error.set(null);
     } catch (error) {
-      if (!isUnauthorized(error)) this._error.set('Status could not be updated.');
+      if (!isUnauthorized(error)) this._error.set('error.status');
     } finally {
       this.setUpdating(task.id, false);
     }
@@ -106,11 +112,11 @@ export class TaskStore {
     try {
       await firstValueFrom(this.api.delete(task.id));
       this._tasks.update(tasks => tasks.filter(item => item.id !== task.id));
-      this.log(`Removed “${task.title}” from the board.`);
+      this.log({ key: 'log.removed', title: task.title });
       this._error.set(null);
       return true;
     } catch (error) {
-      if (!isUnauthorized(error)) this._error.set('Task could not be deleted.');
+      if (!isUnauthorized(error)) this._error.set('error.delete');
       return false;
     }
   }
@@ -138,8 +144,8 @@ export class TaskStore {
     });
   }
 
-  private log(message: string): void {
-    this._activity.update(entries => [{ id: ++this.activityId, message, at: new Date() }, ...entries].slice(0, MAX_ACTIVITY));
+  private log(entry: Omit<ActivityEntry, 'id' | 'at'>): void {
+    this._activity.update(entries => [{ ...entry, id: ++this.activityId, at: new Date() }, ...entries].slice(0, MAX_ACTIVITY));
   }
 }
 

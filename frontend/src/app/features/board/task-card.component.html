@@ -1,17 +1,17 @@
 @let item = task();
 <div class="card-top">
-  <span class="priority" [class]="'priority priority-' + item.priority.toLowerCase()"><i aria-hidden="true"></i>{{ priorityLabel() }}</span>
-  <button type="button" class="remove" [attr.aria-label]="'Delete ' + item.title" (click)="remove.emit(item)">×</button>
+  <span [class]="'priority priority-' + item.priority.toLowerCase()"><i aria-hidden="true"></i>{{ i18n.priority(item.priority) }}</span>
+  <button type="button" class="remove" [attr.aria-label]="i18n.t('card.delete', { title: item.title })" (click)="remove.emit(item)">×</button>
 </div>
 <h4>{{ item.title }}</h4>
-<p class="task-description">{{ item.description || 'No details added yet.' }}</p>
+<p class="task-description">{{ item.description || i18n.t('card.noDetails') }}</p>
 <div class="card-meta">
   <span class="assignee"><i aria-hidden="true">{{ initials() }}</i>{{ item.assignee }}</span>
   <span class="due" [class.overdue]="overdue()">
     @if (item.dueDate) {
-      {{ item.dueDate | date: 'MMM d' : 'UTC' }}@if (overdue()) {<span class="sr-only"> (overdue)</span>}
+      {{ item.dueDate | date: 'MMM d' : 'UTC' : i18n.locale() }}@if (overdue()) {<span class="sr-only"> {{ i18n.t('card.overdue') }}</span>}
     } @else {
-      No due date
+      {{ i18n.t('card.noDue') }}
     }
   </span>
 </div>
@@ -19,7 +19,7 @@
   type="button"
   [class]="'advance advance-' + item.status.toLowerCase()"
   [disabled]="updating()"
-  [attr.aria-label]="'Move ' + item.title + ' to ' + nextLabel()"
+  [attr.aria-label]="item.status === 'DONE' ? i18n.t('card.reopenAria', { title: item.title }) : i18n.t('card.moveAria', { title: item.title, status: nextLabel() })"
   (click)="advance.emit(item)">
   {{ actionText() }} <span aria-hidden="true">{{ item.status === 'DONE' ? '↺' : '→' }}</span>
 </button>

@@ -4,7 +4,7 @@ import { signedInGuard, signedOutGuard } from './core/auth/auth.guards';
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Sign in | Taskflow',
+    title: 'title.login',
     canMatch: [signedOutGuard],
     loadComponent: () => import('./features/auth/login.page').then(m => m.LoginPage)
   },
@@ -16,12 +16,12 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'board' },
       {
         path: 'board',
-        title: 'Board | Taskflow',
+        title: 'title.board',
         loadComponent: () => import('./features/board/board.page').then(m => m.BoardPage)
       },
       {
         path: 'activity',
-        title: 'Activity | Taskflow',
+        title: 'title.activity',
         loadComponent: () => import('./features/activity/activity.page').then(m => m.ActivityPage)
       }
     ]

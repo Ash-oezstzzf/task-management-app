@@ -1,13 +1,14 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { TranslationKey } from '../i18n/en';
 
 const TOKEN_KEY = 'task-token';
 
 export type AuthMode = 'login' | 'register';
 
 /** Result of a sign-in or registration attempt. */
-export type AuthResult = { ok: true } | { ok: false; message: string };
+export type AuthResult = { ok: true } | { ok: false; message: TranslationKey };
 
 /**
  * Holds the session token as a signal.
@@ -43,18 +44,18 @@ export class AuthService {
 }
 
 /** Maps API errors to messages that do not reveal whether an account exists (except on register). */
-export function authErrorMessage(error: unknown, mode: AuthMode): string {
+export function authErrorMessage(error: unknown, mode: AuthMode): TranslationKey {
   const status = error instanceof HttpErrorResponse ? error.status : 0;
   switch (status) {
     case 429:
-      return 'Too many attempts. Wait a minute and try again.';
+      return 'auth.err.tooMany';
     case 409:
-      return 'An account already uses that email. Try signing in.';
+      return 'auth.err.exists';
     case 400:
-      return 'Enter a valid email and a password of 12 to 72 characters.';
+      return 'auth.err.invalid';
     case 0:
-      return 'The server could not be reached. Check your connection and try again.';
+      return 'auth.err.offline';
     default:
-      return mode === 'login' ? 'Email or password is incorrect.' : 'The account could not be created. Please try again.';
+      return mode === 'login' ? 'auth.err.login' : 'auth.err.register';
   }
 }
