@@ -25,8 +25,8 @@ export class ShellComponent {
     void this.store.load();
   }
 
-  signOut(): void {
-    this.auth.signOut();
+  async signOut(): Promise<void> {
+    await this.auth.signOut();
     this.store.reset();
     this.ui.closeAll();
     void this.router.navigateByUrl('/login');

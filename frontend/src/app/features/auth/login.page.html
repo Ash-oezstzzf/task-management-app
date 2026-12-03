@@ -25,6 +25,12 @@
       <small class="field-error" id="email-error">{{ message }}</small>
     }
 
+    @if (mode() === 'register') {
+      <div class="trap" aria-hidden="true">
+        <label for="website">Website</label>
+        <input id="website" type="text" formControlName="website" tabindex="-1" autocomplete="off" />
+      </div>
+    }
     <label for="password">{{ i18n.t('login.password') }}</label>
     <input
       id="password"

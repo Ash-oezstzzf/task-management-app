@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Admin-only views. Access is restricted to ROLE_ADMIN in the security configuration. */
 @RestController
 @RequestMapping("/api/admin")
-@SecurityRequirement(name = "bearer")
+@SecurityRequirement(name = "session")
 public class AdminController {
 
     private final AppUserRepository users;

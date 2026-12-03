@@ -7,9 +7,9 @@ import { TaskItem } from './task.model';
 import { TaskStore } from './task.store';
 
 const tasks: TaskItem[] = [
-  { id: 't-1', title: 'Prepare release', description: 'Checklist', assignee: 'Sample User', status: 'TODO', priority: 'HIGH', dueDate: null },
-  { id: 't-2', title: 'Review launch', description: null, assignee: 'Demo Teammate', status: 'IN_PROGRESS', priority: 'MEDIUM', dueDate: null },
-  { id: 't-3', title: 'Write notes', description: null, assignee: 'Sample User', status: 'DONE', priority: 'LOW', dueDate: null }
+  { id: 't-1', title: 'Prepare release', description: 'Checklist', assignee: 'Sample User', status: 'TODO', priority: 'HIGH', dueDate: null, canEdit: true },
+  { id: 't-2', title: 'Review launch', description: null, assignee: 'Demo Teammate', status: 'IN_PROGRESS', priority: 'MEDIUM', dueDate: null, canEdit: true },
+  { id: 't-3', title: 'Write notes', description: null, assignee: 'Sample User', status: 'DONE', priority: 'LOW', dueDate: null, canEdit: true }
 ];
 
 /** Lets the store's awaited HTTP call settle after a flush. */
@@ -52,7 +52,7 @@ describe('TaskStore', () => {
     const saving = store.create({ title: 'New', description: null, assignee: 'Ada', status: 'TODO', priority: 'LOW', dueDate: null });
     const req = http.expectOne('/api/tasks');
     expect(req.request.method).toBe('POST');
-    req.flush({ id: 't-4', title: 'New', description: null, assignee: 'Ada', status: 'TODO', priority: 'LOW', dueDate: null });
+    req.flush({ id: 't-4', title: 'New', description: null, assignee: 'Ada', status: 'TODO', priority: 'LOW', dueDate: null, canEdit: true });
     expect(await saving).toBe(true);
     expect(store.tasks()[0].id).toBe('t-4');
     expect(store.activity()[0]).toMatchObject({ key: 'log.added', title: 'New', assignee: 'Ada' });

@@ -9,9 +9,11 @@ export interface TaskItem {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: string | null;
+  /** True when the signed-in user created the task (or is an admin): only then may it be edited or deleted. */
+  canEdit: boolean;
 }
 
-export type NewTask = Omit<TaskItem, 'id'>;
+export type NewTask = Omit<TaskItem, 'id' | 'canEdit'>;
 
 export type StatusFilter = 'ALL' | TaskStatus;
 

@@ -1,5 +1,6 @@
 package dev.portfolio.tasks.task;
 
+import dev.portfolio.tasks.security.CurrentUser;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/tasks")
-@SecurityRequirement(name = "bearer")
+@SecurityRequirement(name = "session")
 public class TaskController {
 
     private final TaskService tasks;
@@ -29,34 +30,34 @@ public class TaskController {
     }
 
     @GetMapping
-    public List<TaskResponse> list(@RequestParam(required = false) TaskStatus status) {
-        return tasks.list(status);
+    public List<TaskResponse> list(@RequestParam(required = false) TaskStatus status, CurrentUser user) {
+        return tasks.list(status, user);
     }
 
     @GetMapping("/{id}")
-    public TaskResponse get(@PathVariable UUID id) {
-        return tasks.get(id);
+    public TaskResponse get(@PathVariable UUID id, CurrentUser user) {
+        return tasks.get(id, user);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TaskResponse create(@Valid @RequestBody TaskRequest request) {
-        return tasks.create(request);
+    public TaskResponse create(@Valid @RequestBody TaskRequest request, CurrentUser user) {
+        return tasks.create(request, user);
     }
 
     @PutMapping("/{id}")
-    public TaskResponse replace(@PathVariable UUID id, @Valid @RequestBody TaskRequest request) {
-        return tasks.replace(id, request);
+    public TaskResponse replace(@PathVariable UUID id, @Valid @RequestBody TaskRequest request, CurrentUser user) {
+        return tasks.replace(id, request, user);
     }
 
     @PatchMapping("/{id}/status")
-    public TaskResponse changeStatus(@PathVariable UUID id, @Valid @RequestBody StatusUpdate update) {
-        return tasks.changeStatus(id, update.status());
+    public TaskResponse changeStatus(@PathVariable UUID id, @Valid @RequestBody StatusUpdate update, CurrentUser user) {
+        return tasks.changeStatus(id, update.status(), user);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id) {
-        tasks.delete(id);
+    public void delete(@PathVariable UUID id, CurrentUser user) {
+        tasks.delete(id, user);
     }
 }

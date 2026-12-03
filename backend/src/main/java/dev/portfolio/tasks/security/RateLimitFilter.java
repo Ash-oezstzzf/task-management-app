@@ -5,29 +5,36 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Fixed one-minute window per client IP, with a tighter budget for the sign-in endpoints.
- * In memory, so it protects one instance; a shared store would be needed when scaling out.
+ * Fixed-window limits per client IP: a tight one for sign-in, a looser one for the rest of the API, and an
+ * hourly cap on new accounts against sign-up bots. The client IP comes from the trusted proxy's
+ * X-Forwarded-For (server.forward-headers-strategy=native), never from a header the client could fake.
+ * In memory, so it protects one instance; scaling out would need a shared store such as Redis.
  */
 class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final long WINDOW_MILLIS = 60_000;
-    private static final int MAX_TRACKED_CLIENTS = 10_000;
+    private static final int MAX_TRACKED_KEYS = 10_000;
+
+    record Limit(String name, int max, Duration window) {
+    }
 
     private record Window(long startedAt, int count) {
     }
 
-    private final int authLimit;
-    private final int apiLimit;
+    private final Limit auth;
+    private final Limit api;
+    private final Limit signup;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
-    RateLimitFilter(int authLimit, int apiLimit) {
-        this.authLimit = authLimit;
-        this.apiLimit = apiLimit;
+    RateLimitFilter(int authPerMinute, int apiPerMinute, int signupsPerHour) {
+        this.auth = new Limit("auth", authPerMinute, Duration.ofMinutes(1));
+        this.api = new Limit("api", apiPerMinute, Duration.ofMinutes(1));
+        this.signup = new Limit("signup", signupsPerHour, Duration.ofHours(1));
     }
 
     @Override
@@ -38,23 +45,31 @@ class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        boolean auth = request.getRequestURI().startsWith("/api/auth/");
-        String key = request.getRemoteAddr() + (auth ? ":auth" : ":api");
-        long now = System.currentTimeMillis();
-
-        Window window = windows.compute(key, (k, current) -> current == null || now - current.startedAt() > WINDOW_MILLIS
-                ? new Window(now, 1)
-                : new Window(current.startedAt(), current.count() + 1));
-        if (windows.size() > MAX_TRACKED_CLIENTS) {
-            windows.entrySet().removeIf(entry -> now - entry.getValue().startedAt() > 2 * WINDOW_MILLIS);
+        String path = request.getRequestURI();
+        String client = request.getRemoteAddr();
+        boolean allowed = path.startsWith("/api/auth/") ? hit(client, auth) : hit(client, api);
+        if (allowed && "POST".equals(request.getMethod()) && path.equals("/api/auth/register")) {
+            allowed = hit(client, signup);
         }
-
-        if (window.count() > (auth ? authLimit : apiLimit)) {
+        if (!allowed) {
             response.setStatus(429);
             response.setHeader("Retry-After", "60");
             JsonErrors.write(response, "Too many requests. Try again shortly.");
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    private boolean hit(String client, Limit limit) {
+        long now = System.currentTimeMillis();
+        long window = limit.window().toMillis();
+        Window current = windows.compute(client + ":" + limit.name(), (key, previous) ->
+                previous == null || now - previous.startedAt() > window
+                        ? new Window(now, 1)
+                        : new Window(previous.startedAt(), previous.count() + 1));
+        if (windows.size() > MAX_TRACKED_KEYS) {
+            windows.entrySet().removeIf(entry -> now - entry.getValue().startedAt() > Duration.ofHours(2).toMillis());
+        }
+        return current.count() <= limit.max();
     }
 }

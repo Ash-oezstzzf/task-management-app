@@ -1,7 +1,9 @@
 @let item = task();
 <div class="card-top">
   <span [class]="'priority priority-' + item.priority.toLowerCase()"><i aria-hidden="true"></i>{{ i18n.priority(item.priority) }}</span>
-  <button type="button" class="remove" [attr.aria-label]="i18n.t('card.delete', { title: item.title })" (click)="remove.emit(item)">×</button>
+  @if (item.canEdit) {
+    <button type="button" class="remove" [attr.aria-label]="i18n.t('card.delete', { title: item.title })" (click)="remove.emit(item)">×</button>
+  }
 </div>
 <h4>{{ item.title }}</h4>
 <p class="task-description">{{ item.description || i18n.t('card.noDetails') }}</p>

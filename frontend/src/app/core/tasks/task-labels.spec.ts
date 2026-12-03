@@ -10,6 +10,7 @@ const task = (overrides: Partial<TaskItem> = {}): TaskItem => ({
   status: 'TODO',
   priority: 'MEDIUM',
   dueDate: null,
+  canEdit: true,
   ...overrides
 });
 
@@ -32,9 +33,9 @@ describe('task labels', () => {
   });
 
   it('flags only unfinished tasks that are past their due date', () => {
-    expect(isOverdue(task({ dueDate: '2026-01-01' }), '2026-12-03')).toBe(true);
-    expect(isOverdue(task({ dueDate: '2026-12-03' }), '2026-12-03')).toBe(false);
+    expect(isOverdue(task({ dueDate: '2026-01-01', canEdit: true }), '2026-12-03')).toBe(true);
+    expect(isOverdue(task({ dueDate: '2026-12-03', canEdit: true }), '2026-12-03')).toBe(false);
     expect(isOverdue(task({ dueDate: '2026-01-01', status: 'DONE' }), '2026-12-03')).toBe(false);
-    expect(isOverdue(task({ dueDate: null }), '2026-12-03')).toBe(false);
+    expect(isOverdue(task({ dueDate: null, canEdit: true }), '2026-12-03')).toBe(false);
   });
 });
