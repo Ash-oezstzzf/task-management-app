@@ -4,7 +4,7 @@
 [![CodeQL](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/codeql.yml)
 [![Container image scan](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/image-scan.yml/badge.svg)](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/image-scan.yml)
 
-A shared task board for small teams. Plan work in three columns, assign owners, set priorities and due dates, search and filter, and move tasks forward with one click. An Angular 22 app with a Spring Boot 4 API on PostgreSQL, in English and German, accessible (WCAG 2.1 AA) and hardened for the public internet.
+A shared task board for small teams. Plan work in three columns, assign owners, set priorities and due dates, search and filter, and move tasks forward with one click. An Angular 22 app with a Spring Boot 4 API on PostgreSQL, in six languages (English, German, French, Italian, Spanish and Hindi), accessible (WCAG 2.1 AA) and hardened for the public internet.
 
 **Live demo:** https://taskflow-demo-8zfa.onrender.com/. Create an account with any made-up email. The sample tasks are read-only; the tasks you add are yours to edit and delete, and everyone can move tasks across the board. The demo runs on a free tier, so the first request after a quiet period takes about a minute.
 
@@ -18,7 +18,7 @@ A shared task board for small teams. Plan work in three columns, assign owners, 
 
 - **Modern Angular:** standalone components, a signal store (`TaskStore`) with computed columns and counts, zoneless change detection, lazy routes (board, activity) with functional guards, a functional HTTP interceptor, typed reactive forms, and `@defer` dialogs.
 - **Product details:** one-click moves between columns, overdue highlighting, search and status filter, a session activity log, compact cards in Settings, and edit/delete rights mirrored from the server.
-- **Internationalisation without a library:** typed EN/DE translations (a missing German text fails the build), German date formats, translated page titles.
+- **Internationalisation without a library:** typed translations in EN, DE, FR, IT, ES and HI (a missing text in any language fails the build), a language picker, plural rules per language (`Intl.PluralRules`), local date formats, translated page titles.
 - **Accessibility:** skip link, visible focus, dialogs that trap and return focus and close with Escape, descriptive button labels ("Move to In progress: …"), contrast checked with axe in every end-to-end run.
 - **Backend:** Spring Boot 4.2 and Spring Security 7, packages by feature, DTOs at the edge, Flyway migrations, Bean Validation, Micrometer metrics, and the schema tested on real PostgreSQL with Testcontainers.
 - **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, an audit log and task ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
@@ -52,7 +52,7 @@ The API also serves the built Angular app, so everything runs on one origin with
 | API | JUnit + MockMvc (`mvn test` in `backend/`) | Validation, ownership, token checks (tampered, unsigned, expired), exposed endpoints, headers, rate limits, metrics, Turnstile |
 | Database | Testcontainers PostgreSQL 18 | Migrations, schema validation and the API on real PostgreSQL |
 | End-to-end | Playwright (`npm run e2e` in `frontend/`) | The real stack in a browser: sign-in, tasks, language switch, CSRF, cookie flags, forged tokens, stored XSS, CSP |
-| Accessibility | axe-core in Playwright | WCAG 2.1 AA on every screen and dialog, in English and German |
+| Accessibility | axe-core in Playwright | WCAG 2.1 AA on every screen and dialog, in English and German (the other languages share the same markup) |
 | Security scanning | CodeQL, Trivy, OWASP ZAP, Dependabot, `npm audit` | Code, container image, the running app and dependencies |
 
 CI runs all of them on every push; the end-to-end job starts the app against a PostgreSQL container.

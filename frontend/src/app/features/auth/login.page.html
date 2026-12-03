@@ -2,9 +2,7 @@
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="auth-top">
       <p class="eyebrow">TASKFLOW</p>
-      <button type="button" class="lang-toggle lang-toggle-light" [attr.aria-label]="i18n.t('nav.switchLanguage')" (click)="i18n.toggle()">
-        {{ i18n.lang() === 'en' ? 'DE' : 'EN' }}
-      </button>
+      <app-language-picker light />
     </div>
     <h1>{{ i18n.t(mode() === 'login' ? 'login.welcome' : 'login.create') }}</h1>
 

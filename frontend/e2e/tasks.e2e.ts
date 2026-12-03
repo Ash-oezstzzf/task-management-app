@@ -37,9 +37,9 @@ test.describe('Working with tasks', () => {
 
     await page.getByRole('searchbox', { name: 'Search tasks' }).fill(title);
     await expect(page.locator('app-task-card')).toHaveCount(1);
-    await page.getByRole('combobox').selectOption('DONE');
+    await page.getByRole('combobox', { name: 'Filter tasks by status' }).selectOption('DONE');
     await expect(page.getByText('No tasks match these filters')).toBeVisible();
-    await page.getByRole('combobox').selectOption('TODO');
+    await page.getByRole('combobox', { name: 'Filter tasks by status' }).selectOption('TODO');
     await expect(page.locator('app-task-card')).toHaveCount(1);
   });
 

@@ -5,13 +5,14 @@ import { AuthMode, AuthService } from '../../core/auth/auth.service';
 import { HumanCheckComponent, HumanCheckService } from '../../core/auth/human-check';
 import { TranslationKey } from '../../core/i18n/en';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { LanguagePicker } from '../../core/i18n/language-picker';
 
 export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 72;
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, HumanCheckComponent],
+  imports: [ReactiveFormsModule, HumanCheckComponent, LanguagePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.page.html'
 })

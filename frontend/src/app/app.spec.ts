@@ -44,6 +44,11 @@ async function stable(): Promise<void> {
 
 const page = () => document.querySelector('app-root') as HTMLElement;
 const $ = <T extends Element = HTMLElement>(selector: string) => page().querySelector<T>(selector);
+const chooseLanguage = (code: string) => {
+  const picker = $<HTMLSelectElement>('.topbar .lang-toggle')!;
+  picker.value = code;
+  picker.dispatchEvent(new Event('change'));
+};
 const $$ = (selector: string) => Array.from(page().querySelectorAll<HTMLElement>(selector));
 const text = () => page().textContent ?? '';
 
@@ -210,16 +215,45 @@ describe('Taskflow app', () => {
     await stable();
     expect(document.title).toBe('Board | Taskflow');
 
-    $<HTMLButtonElement>('.topbar .lang-toggle')!.click();
+    chooseLanguage('de');
     await stable();
     expect(document.documentElement.lang).toBe('de');
     expect(text()).toContain('Fortschritt sichtbar machen.');
     expect(text()).toContain('Hohe Priorität');
     expect($('button[aria-label="Nach „In Arbeit“ verschieben: Prepare release"]')).not.toBeNull();
 
-    $<HTMLButtonElement>('.topbar .lang-toggle')!.click();
+    chooseLanguage('en');
     await stable();
     expect(text()).toContain('Make progress visible.');
+  });
+
+  it('offers French, Italian, Spanish and Hindi, including dates and aria labels', async () => {
+    await start('/board', true);
+    http.expectOne('/api/tasks').flush(tasks);
+    await stable();
+    const picker = $<HTMLSelectElement>('.topbar .lang-toggle')!;
+    expect([...picker.options].map(option => option.value)).toEqual(['en', 'de', 'fr', 'it', 'es', 'hi']);
+    expect(picker.closest('label')!.querySelector('.sr-only')!.textContent).toBe('Language');
+
+    chooseLanguage('fr');
+    await stable();
+    expect(document.documentElement.lang).toBe('fr');
+    expect(document.title).toBe('Tableau | Taskflow');
+    expect(text()).toContain('Rendez les progrès visibles.');
+    expect($('button[aria-label="Passer à « En cours » : Prepare release"]')).not.toBeNull();
+
+    chooseLanguage('it');
+    await stable();
+    expect(text()).toContain('Rendi visibili i progressi.');
+
+    chooseLanguage('es');
+    await stable();
+    expect(text()).toContain('Haz visible el progreso.');
+
+    chooseLanguage('hi');
+    await stable();
+    expect(text()).toContain('प्रगति को दिखने दें।');
+    expect($<HTMLSelectElement>('.topbar .lang-toggle')!.value).toBe('hi');
   });
 
   it('signs out through the server, which clears the session cookie', async () => {

@@ -13,7 +13,7 @@ export const EN = {
   'nav.settings': 'Settings',
   'nav.signOut': 'Sign out',
   'nav.newTask': 'New task',
-  'nav.switchLanguage': 'DE – Auf Deutsch wechseln',
+  'nav.language': 'Language',
   'footer.left': 'Taskflow • Team workspace',
   'footer.right': 'Keep work moving, together.',
 

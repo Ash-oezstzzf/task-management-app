@@ -19,6 +19,8 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#b42318!import
 .topbar>.nav-settings:hover{background:#1c2742;color:#fff}
 .lang-toggle{background:transparent;color:#c9d2ea;border:1px solid #2c3958;border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;font-weight:600;letter-spacing:.5px;cursor:pointer}
 .lang-toggle:hover{background:#1c2742;color:#fff}
+.lang-toggle option{background:#fff;color:#111a31}
+.lang-toggle:focus-visible{outline:2px solid #8ea2ff;outline-offset:2px}
 .lang-toggle-light{color:#4b5563;border-color:#d7dde7}
 .lang-toggle-light:hover{background:#f3f5f9;color:#111a31}
 .auth-top{display:flex;align-items:center;justify-content:space-between}

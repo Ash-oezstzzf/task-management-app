@@ -16,9 +16,7 @@
         <span aria-hidden="true">⚙</span><span class="settings-label">{{ i18n.t('nav.settings') }}</span>
       </button>
     </nav>
-    <button type="button" class="lang-toggle" [attr.aria-label]="i18n.t('nav.switchLanguage')" (click)="i18n.toggle()">
-      {{ i18n.lang() === 'en' ? 'DE' : 'EN' }}
-    </button>
+    <app-language-picker />
     <button class="nav-settings" type="button" (click)="signOut()">{{ i18n.t('nav.signOut') }}</button>
     <button class="primary new-task" type="button" (click)="ui.openTaskForm()"><span aria-hidden="true">＋</span> {{ i18n.t('nav.newTask') }}</button>
   </header>

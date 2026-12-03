@@ -6,11 +6,12 @@ import { TaskStore } from '../core/tasks/task.store';
 import { UiStateService } from '../core/ui/ui-state.service';
 import { SettingsDialog } from '../features/settings/settings.dialog';
 import { TaskFormDialog } from '../features/tasks/task-form.dialog';
+import { LanguagePicker } from '../core/i18n/language-picker';
 
 /** Signed-in layout: top bar, navigation, the routed page and the shared dialogs. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TaskFormDialog, SettingsDialog],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TaskFormDialog, SettingsDialog, LanguagePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html'
 })

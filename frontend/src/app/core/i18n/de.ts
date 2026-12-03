@@ -15,7 +15,7 @@ export const DE: Record<TranslationKey, string> = {
   'nav.settings': 'Einstellungen',
   'nav.signOut': 'Abmelden',
   'nav.newTask': 'Neue Aufgabe',
-  'nav.switchLanguage': 'EN – Switch to English',
+  'nav.language': 'Sprache',
   'footer.left': 'Taskflow • Team-Arbeitsbereich',
   'footer.right': 'Gemeinsam die Arbeit voranbringen.',
 

@@ -15,7 +15,7 @@ test.describe('Accessibility (axe, WCAG 2.1 AA)', () => {
     await page.goto('/login');
     await page.getByRole('button', { name: 'Sign in' }).click(); // show the error state too
     await expectNoViolations(page, 'sign-in page');
-    await page.getByRole('button', { name: 'Auf Deutsch wechseln' }).click();
+    await page.getByRole('combobox', { name: 'Language' }).selectOption('de');
     await expectNoViolations(page, 'German sign-in page');
   });
 

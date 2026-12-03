@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
-import { I18nService, LANGUAGES, Lang } from '../../core/i18n/i18n.service';
+import { I18nService, LANGUAGES } from '../../core/i18n/i18n.service';
 import { UiStateService } from '../../core/ui/ui-state.service';
 import { DialogFocusDirective } from '../../shared/dialog-focus.directive';
 
@@ -36,7 +36,7 @@ import { DialogFocusDirective } from '../../shared/dialog-focus.directive';
         </button>
         <label class="language-setting">
           {{ i18n.t('settings.language') }}
-          <select [value]="i18n.lang()" (change)="setLanguage($any($event.target).value)">
+          <select [value]="i18n.lang()" (change)="i18n.use($any($event.target).value)">
             @for (language of languages; track language.code) {
               <option [value]="language.code" [attr.lang]="language.code">{{ language.name }}</option>
             }
@@ -55,7 +55,4 @@ export class SettingsDialog {
   protected readonly languages = LANGUAGES;
   readonly closed = output<void>();
 
-  protected setLanguage(code: string): void {
-    if (code === 'en' || code === 'de') this.i18n.lang.set(code satisfies Lang);
-  }
 }
