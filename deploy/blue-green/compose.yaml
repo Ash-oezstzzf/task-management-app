@@ -9,7 +9,7 @@ services:
     healthcheck: {test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"], interval: 5s, timeout: 3s, retries: 20}
     restart: unless-stopped
   api-blue: &api
-    build: {context: ../../backend, dockerfile: ../deploy/blue-green/Dockerfile}
+    build: {context: ../.., dockerfile: deploy/blue-green/Dockerfile}
     environment: &appenv
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
