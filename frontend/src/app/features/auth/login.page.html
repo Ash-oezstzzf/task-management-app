@@ -46,6 +46,11 @@
       <small class="auth-hint" id="password-hint">{{ i18n.t('login.passwordHint', lengthParams) }}</small>
     }
 
+    @if (mode() === 'register' && humanCheckKey(); as siteKey) {
+      <app-human-check [siteKey]="siteKey" (token)="humanCheckToken.set($event)" />
+      <small class="auth-hint">{{ i18n.t('humanCheck.note') }}</small>
+    }
+
     @if (serverError(); as key) {
       <p class="error" role="alert">{{ i18n.t(key) }}</p>
     }

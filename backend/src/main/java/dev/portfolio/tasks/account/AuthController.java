@@ -1,6 +1,7 @@
 package dev.portfolio.tasks.account;
 
 import dev.portfolio.tasks.security.SessionCookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,16 +25,26 @@ public class AuthController {
 
     private final AuthService auth;
     private final SessionCookie sessionCookie;
+    private final HumanCheck humanCheck;
 
-    public AuthController(AuthService auth, SessionCookie sessionCookie) {
+    public AuthController(AuthService auth, SessionCookie sessionCookie, HumanCheck humanCheck) {
         this.auth = auth;
         this.sessionCookie = sessionCookie;
+        this.humanCheck = humanCheck;
+    }
+
+    /** The public Turnstile site key for the sign-up form; null when the human check is off. */
+    @GetMapping("/human-check")
+    public HumanCheckConfig humanCheck() {
+        return new HumanCheckConfig(humanCheck.siteKey());
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public SessionResponse register(@Valid @RequestBody Credentials credentials, HttpServletResponse response) {
-        return start(auth.register(credentials), response);
+    public SessionResponse register(@Valid @RequestBody Credentials credentials, HttpServletRequest request,
+                                    HttpServletResponse response) {
+        // With server.forward-headers-strategy=native this is the real client IP behind the trusted proxy.
+        return start(auth.register(credentials, request.getRemoteAddr()), response);
     }
 
     @PostMapping("/login")
@@ -55,6 +66,9 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(HttpServletResponse response) {
         sessionCookie.clear(response);
+    }
+
+    public record HumanCheckConfig(String siteKey) {
     }
 
     private SessionResponse start(SignedIn signedIn, HttpServletResponse response) {

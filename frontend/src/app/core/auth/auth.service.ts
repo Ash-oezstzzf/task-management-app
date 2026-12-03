@@ -39,8 +39,11 @@ export class AuthService {
     return this.restored;
   }
 
-  async authenticate(mode: AuthMode, email: string, password: string, website = ''): Promise<AuthResult> {
-    const body = mode === 'register' ? { email: email.trim(), password, website } : { email: email.trim(), password };
+  async authenticate(mode: AuthMode, email: string, password: string, website = '', captchaToken: string | null = null): Promise<AuthResult> {
+    const body =
+      mode === 'register'
+        ? { email: email.trim(), password, website, ...(captchaToken ? { captchaToken } : {}) }
+        : { email: email.trim(), password };
     try {
       const session = await firstValueFrom(this.http.post<Session>(`/api/auth/${mode}`, body));
       this._session.set(session);
@@ -76,6 +79,8 @@ export function authErrorMessage(error: unknown, mode: AuthMode): TranslationKey
       return 'auth.err.tooMany';
     case 409:
       return 'auth.err.exists';
+    case 422:
+      return 'auth.err.humanCheck';
     case 400:
       return 'auth.err.invalid';
     case 0:

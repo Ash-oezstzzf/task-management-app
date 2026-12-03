@@ -47,7 +47,9 @@ class RateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String path = request.getRequestURI();
         String client = request.getRemoteAddr();
-        boolean allowed = path.startsWith("/api/auth/") ? hit(client, auth) : hit(client, api);
+        // The sign-up form's site-key lookup is not a credential attempt, so it does not use the sign-in budget.
+        boolean credentials = path.startsWith("/api/auth/") && !path.equals("/api/auth/human-check");
+        boolean allowed = credentials ? hit(client, auth) : hit(client, api);
         if (allowed && "POST".equals(request.getMethod()) && path.equals("/api/auth/register")) {
             allowed = hit(client, signup);
         }

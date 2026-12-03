@@ -1,7 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppComponent } from './app.component';
 import { appConfig } from './app.config';
 import { TaskItem } from './core/tasks/task.model';
@@ -93,8 +93,10 @@ describe('Taskflow app', () => {
   it('registers, then opens the board with the tasks from the API', async () => {
     await start('/login', false);
     $<HTMLButtonElement>('.auth-switch')!.click();
+    http.expectOne('/api/auth/human-check').flush({ siteKey: null });
     await stable();
     expect($('h1')?.textContent).toContain('Create your account');
+    expect($('app-human-check')).toBeNull();
     type('#email', 'new.user@example.test');
     type('#password', 'long-enough-password');
     $<HTMLButtonElement>('button[type=submit]')!.click();
@@ -113,6 +115,45 @@ describe('Taskflow app', () => {
     expect(location.pathname).toBe('/board');
     expect($$('app-task-card').length).toBe(2);
     expect(text()).toContain('Prepare release');
+  });
+
+  it('requires the Turnstile human check on sign-up when the server has it switched on', async () => {
+    let solve: (token: string) => void = () => undefined;
+    const reset = vi.fn();
+    window.turnstile = {
+      render: (_container, options) => {
+        solve = options.callback;
+        return 'widget-1';
+      },
+      reset,
+      remove: vi.fn()
+    };
+    try {
+      await start('/login', false);
+      $<HTMLButtonElement>('.auth-switch')!.click();
+      http.expectOne('/api/auth/human-check').flush({ siteKey: 'site-key' });
+      await stable();
+      expect(text()).toContain('Sign-up is protected by Cloudflare Turnstile.');
+      type('#email', 'new.user@example.test');
+      type('#password', 'long-enough-password');
+
+      $<HTMLButtonElement>('button[type=submit]')!.click();
+      await stable();
+      http.expectNone('/api/auth/register');
+      expect($('.error')?.textContent).toContain('confirm below that you are human');
+
+      solve('token-from-cloudflare');
+      $<HTMLButtonElement>('button[type=submit]')!.click();
+      await stable();
+      const register = http.expectOne('/api/auth/register');
+      expect(register.request.body.captchaToken).toBe('token-from-cloudflare');
+      register.flush({ error: 'Please complete the human check and try again.' }, { status: 422, statusText: 'Unprocessable Content' });
+      await stable();
+      expect(reset).toHaveBeenCalledWith('widget-1');
+      expect($('.error')?.textContent).toContain('confirm below that you are human');
+    } finally {
+      delete window.turnstile;
+    }
   });
 
   it('moves a task to the next column and records it in the activity log', async () => {

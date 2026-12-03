@@ -12,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Sign-up and sign-in. Defences: BCrypt hashes, one answer for every failure (no account discovery), equal
- * timing for unknown emails, temporary lockout after repeated wrong passwords, a honeypot against sign-up bots,
+ * timing for unknown emails, temporary lockout after repeated wrong passwords, a honeypot and an optional
+ * Cloudflare Turnstile check against sign-up bots,
  * and an audit trail of every attempt.
  */
 @Service
@@ -23,6 +24,7 @@ public class AuthService {
     private final TokenIssuer tokens;
     private final MeterRegistry metrics;
     private final AuditLog audit;
+    private final HumanCheck humanCheck;
     private final int lockoutThreshold;
     private final Duration lockoutDuration;
     private final Clock clock = Clock.systemUTC();
@@ -30,7 +32,7 @@ public class AuthService {
     private final String unknownUserHash;
 
     public AuthService(AppUserRepository users, PasswordEncoder passwords, TokenIssuer tokens, MeterRegistry metrics,
-                       AuditLog audit,
+                       AuditLog audit, HumanCheck humanCheck,
                        @Value("${LOGIN_LOCKOUT_THRESHOLD:5}") int lockoutThreshold,
                        @Value("${LOGIN_LOCKOUT_MINUTES:15}") int lockoutMinutes) {
         this.users = users;
@@ -38,16 +40,21 @@ public class AuthService {
         this.tokens = tokens;
         this.metrics = metrics;
         this.audit = audit;
+        this.humanCheck = humanCheck;
         this.lockoutThreshold = lockoutThreshold;
         this.lockoutDuration = Duration.ofMinutes(lockoutMinutes);
         this.unknownUserHash = passwords.encode("timing-equaliser-not-a-real-password");
     }
 
     @Transactional
-    public SignedIn register(Credentials credentials) {
+    public SignedIn register(Credentials credentials, String clientIp) {
         if (credentials.looksAutomated()) {
             audit.anonymous("SIGNUP_REJECTED_BOT", credentials.email());
             throw new RejectedSignupException();
+        }
+        if (!humanCheck.passes(credentials.captchaToken(), clientIp)) {
+            audit.anonymous("SIGNUP_REJECTED_HUMAN_CHECK", credentials.email());
+            throw new HumanCheckFailedException();
         }
         String email = Emails.normalise(credentials.email());
         if (users.existsByEmail(email)) {

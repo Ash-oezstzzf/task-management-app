@@ -36,7 +36,7 @@ cd backend && mvn test
 cd frontend && npm test && npm run build
 ```
 
-Sample records should use synthetic names only. Set `JWT_SECRET` and exact `CORS_ALLOWED_ORIGINS` in an untracked `.env` before starting the backend. The threat model, OWASP Top 10 mapping, security controls and known limitations are in [SECURITY.md](SECURITY.md); deployment and rollback in [deploy/blue-green/README.md](deploy/blue-green/README.md).
+Sample records should use synthetic names only. Set `JWT_SECRET` and exact `CORS_ALLOWED_ORIGINS` in an untracked `.env` before starting the backend. Sign-up is protected by Cloudflare Turnstile when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set; without them the check is off. The threat model, OWASP Top 10 mapping, security controls and known limitations are in [SECURITY.md](SECURITY.md); deployment and rollback in [deploy/blue-green/README.md](deploy/blue-green/README.md).
 
 ## Quality checks
 

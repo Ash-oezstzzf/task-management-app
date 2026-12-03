@@ -23,7 +23,7 @@ Please open a [private security advisory](../../security/advisories/new) on this
 | Information disclosure | Token theft through XSS | Token only in an HttpOnly cookie; strict nonce-based CSP without `unsafe-inline`; Angular escapes all interpolated text |
 | Information disclosure | Account discovery | Same error and similar timing for "no such account" and "wrong password"; lockout gives the same message |
 | Information disclosure | Error details, internal endpoints | Generic error bodies with a request id; only `/actuator/health` published; API docs off in production |
-| Denial of service | Credential stuffing, sign-up floods, API hammering | Per-IP limits (sign-in, API, sign-ups per hour) using the real client IP from the trusted proxy; honeypot field against sign-up bots |
+| Denial of service | Credential stuffing, sign-up floods, API hammering | Per-IP limits (sign-in, API, sign-ups per hour) using the real client IP from the trusted proxy; honeypot field and Cloudflare Turnstile against sign-up bots |
 | Elevation of privilege | Self-assigning the admin role | Registration always creates `USER`; the role is only changeable in the database; `/api/admin/**` requires `ROLE_ADMIN` |
 
 ## Controls by OWASP Top 10 (2025)
@@ -36,7 +36,7 @@ Please open a [private security advisory](../../security/advisories/new) on this
 | A04 Cryptographic Failures | HTTPS only (HSTS); `Secure` + `__Host-` cookie; HS256 with a ≥256-bit secret from the environment; BCrypt for passwords | `AuthTokenTests` |
 | A05 Injection | JPA with bound parameters only; Bean Validation on every request DTO; control characters stripped; no `innerHTML` in Angular; CSP as a second line against XSS | `TaskApiTests`, XSS e2e test, CodeQL |
 | A06 Insecure Design | Threat model above; DTOs so clients cannot set internal fields (owner, role, ids); failure counts persist even when sign-in fails | Design review, tests |
-| A07 Authentication Failures | 12–72 character passwords; lockout; rate limits; one-hour tokens; sign-out clears the cookie; stale cookies cannot block sign-in | `AuthTokenTests`, `auth.e2e.ts` |
+| A07 Authentication Failures | 12–72 character passwords; lockout; rate limits; Turnstile human check on sign-up; one-hour tokens; sign-out clears the cookie; stale cookies cannot block sign-in | `AuthTokenTests`, `auth.e2e.ts` |
 | A08 Software or Data Integrity Failures | Signed tokens verified on every request (no `alg: none`); Flyway-versioned schema; images built from pinned base images in CI | `AuthTokenTests`, Testcontainers tests |
 | A09 Security Logging and Alerting Failures | Request log with request id; separate `audit` logger; emails only as hashes in logs; no bodies, passwords, tokens or hashes logged; Micrometer counters for sign-ins, lockouts and task activity | Code review |
 | A10 Mishandling of Exceptional Conditions | Central error handler: 4xx with a safe message, 5xx with only a request id; `/error` never shows stack traces | `ExposureTests` |
@@ -63,12 +63,13 @@ GitHub secret scanning is on for public repositories. Enabling **push protection
 - **Rate limits and lockout are per instance and in memory.** A restart resets them, and several instances would each have their own limits. A shared store (e.g. Redis) would be needed to scale out.
 - **Lockout can be abused to lock someone out for 15 minutes.** This is the usual trade-off against password guessing; the per-IP limit slows it down.
 - **Tokens cannot be revoked before they expire.** Sign-out deletes the cookie, but a copied token stays valid for up to an hour. A denylist or short-lived tokens with refresh would close this.
-- **Registration is open and has no email verification or CAPTCHA.** The honeypot and per-IP limits stop simple bots. Cloudflare Turnstile (free) would stop more, but needs an account outside this repository.
+- **Registration is open and has no email verification.** Sign-up needs a Cloudflare Turnstile token (verified on the server, failing closed if Cloudflare is unreachable), plus the honeypot and per-IP limits. Turnstile stops most automated sign-ups, not a determined person creating accounts by hand. It loads a script and a frame from `challenges.cloudflare.com` on the sign-up form only; the CSP admits exactly that origin, and only when the check is configured.
 - **Everyone signed in sees and can move every task.** This is a shared team board by design; editing and deleting are restricted to owners.
 
 ## Operations
 
 - Secrets (`JWT_SECRET`, database credentials) come from the environment: Render's settings in production, an untracked `.env` locally. `JWT_SECRET` must be at least 32 bytes; changing it signs everyone out.
+- The human check is on when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are both set (Cloudflare dashboard → Turnstile → widget for the site's hostname). Without them, sign-up works without it, as in tests and local development. The secret key belongs in the host's environment settings only. Cloudflare's [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) let you try the flow locally.
 - `SESSION_COOKIE_SECURE` defaults to `true`. Only plain-HTTP test setups outside localhost may set it to `false`.
 - To promote an account to admin, connect to the database as an administrator and run `UPDATE app_users SET app_role='ADMIN' WHERE email=lower('account@example.test');`. The user must sign in again for the role to be in the token. There is deliberately no API for changing roles.
 - To unlock an account early: `UPDATE app_users SET locked_until=NULL, failed_logins=0 WHERE email=lower('account@example.test');`.
