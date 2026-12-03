@@ -1,0 +1,156 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppComponent } from './app.component';
+import { appConfig } from './app.config';
+import { TaskItem } from './core/tasks/task.model';
+
+/**
+ * End-to-end style tests: the real application (router, lazy routes, guards, interceptor, zoneless
+ * change detection) bootstrapped exactly like main.ts, with only the HTTP backend faked.
+ */
+const tasks: TaskItem[] = [
+  { id: 't-1', title: 'Prepare release', description: 'Checklist', assignee: 'Sample User', status: 'TODO', priority: 'HIGH', dueDate: null },
+  { id: 't-2', title: 'Review launch', description: null, assignee: 'Demo Teammate', status: 'IN_PROGRESS', priority: 'MEDIUM', dueDate: null }
+];
+
+let appRef: ApplicationRef;
+let http: HttpTestingController;
+
+async function start(path: string, signedIn: boolean): Promise<void> {
+  if (signedIn) sessionStorage.setItem('task-token', 'test-token');
+  history.replaceState({}, '', path);
+  document.body.appendChild(document.createElement('app-root'));
+  appRef = await bootstrapApplication(AppComponent, { providers: [...appConfig.providers, provideHttpClientTesting()] });
+  http = appRef.injector.get(HttpTestingController);
+  await stable();
+}
+
+/** Waits for lazy routes, pending promises and the next render. */
+async function stable(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await new Promise(resolve => setTimeout(resolve));
+    await appRef.whenStable();
+  }
+}
+
+const page = () => document.querySelector('app-root') as HTMLElement;
+const $ = <T extends Element = HTMLElement>(selector: string) => page().querySelector<T>(selector);
+const $$ = (selector: string) => Array.from(page().querySelectorAll<HTMLElement>(selector));
+const text = () => page().textContent ?? '';
+
+function type(selector: string, value: string): void {
+  const input = $<HTMLInputElement>(selector)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  input.dispatchEvent(new Event('blur'));
+}
+
+describe('Taskflow app', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  afterEach(() => {
+    http.verify();
+    appRef.destroy();
+    document.querySelector('app-root')?.remove();
+    sessionStorage.clear();
+  });
+
+  it('sends signed-out visitors to the sign-in page', async () => {
+    await start('/board', false);
+    expect(location.pathname).toBe('/login');
+    expect($('h1')?.textContent).toContain('Welcome back');
+  });
+
+  it('validates the form before calling the API, then shows the server error', async () => {
+    await start('/login', false);
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    expect(text()).toContain('Enter your email address.');
+    http.expectNone('/api/auth/login');
+
+    type('#email', 'nobody@example.test');
+    type('#password', 'wrong-password-123');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await stable();
+    expect($('.error')?.textContent).toContain('Email or password is incorrect.');
+    expect($<HTMLButtonElement>('button[type=submit]')!.textContent).not.toContain('Please wait');
+  });
+
+  it('registers, then opens the board with the tasks from the API', async () => {
+    await start('/login', false);
+    $<HTMLButtonElement>('.auth-switch')!.click();
+    await stable();
+    expect($('h1')?.textContent).toContain('Create your account');
+    type('#email', 'new.user@example.test');
+    type('#password', 'long-enough-password');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+
+    const register = http.expectOne('/api/auth/register');
+    expect(register.request.body).toEqual({ email: 'new.user@example.test', password: 'long-enough-password' });
+    register.flush({ token: 'fresh-token' }, { status: 201, statusText: 'Created' });
+    await stable();
+
+    const list = http.expectOne('/api/tasks');
+    expect(list.request.headers.get('Authorization')).toBe('Bearer fresh-token');
+    list.flush(tasks);
+    await stable();
+
+    expect(location.pathname).toBe('/board');
+    expect($$('app-task-card').length).toBe(2);
+    expect(text()).toContain('Prepare release');
+  });
+
+  it('moves a task to the next column and records it in the activity log', async () => {
+    await start('/board', true);
+    http.expectOne('/api/tasks').flush(tasks);
+    await stable();
+
+    $<HTMLButtonElement>('button[aria-label="Move Prepare release to In Progress"]')!.click();
+    await stable();
+    http.expectOne('/api/tasks/t-1/status').flush({ ...tasks[0], status: 'IN_PROGRESS' });
+    await stable();
+
+    const inProgress = $('.lane-in_progress')!;
+    expect(inProgress.textContent).toContain('Prepare release');
+    expect($('.activity-count')?.textContent?.trim()).toBe('1');
+  });
+
+  it('asks for confirmation before deleting, and Escape cancels', async () => {
+    await start('/board', true);
+    http.expectOne('/api/tasks').flush(tasks);
+    await stable();
+
+    $<HTMLButtonElement>('button[aria-label="Delete Review launch"]')!.click();
+    await stable();
+    const dialog = $('[role=alertdialog]')!;
+    expect(dialog.textContent).toContain('Review launch');
+    expect(document.activeElement?.textContent).toContain('Keep task');
+
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await stable();
+    expect($('[role=alertdialog]')).toBeNull();
+    http.expectNone('/api/tasks/t-2');
+
+    $<HTMLButtonElement>('button[aria-label="Delete Review launch"]')!.click();
+    await stable();
+    $<HTMLButtonElement>('.danger')!.click();
+    await stable();
+    http.expectOne('/api/tasks/t-2').flush(null, { status: 204, statusText: 'No Content' });
+    await stable();
+    expect(text()).not.toContain('Review launch');
+  });
+
+  it('signs the user out and explains why when the session expires', async () => {
+    await start('/board', true);
+    http.expectOne('/api/tasks').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await stable();
+    expect(location.pathname).toBe('/login');
+    expect($('.notice')?.textContent).toContain('Your session expired');
+    expect(sessionStorage.getItem('task-token')).toBeNull();
+  });
+});

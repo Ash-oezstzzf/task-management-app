@@ -1,0 +1,32 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth/auth.service';
+import { TaskStore } from '../core/tasks/task.store';
+import { UiStateService } from '../core/ui/ui-state.service';
+import { SettingsDialog } from '../features/settings/settings.dialog';
+import { TaskFormDialog } from '../features/tasks/task-form.dialog';
+
+/** Signed-in layout: top bar, navigation, the routed page and the shared dialogs. */
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TaskFormDialog, SettingsDialog],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './shell.component.html'
+})
+export class ShellComponent {
+  protected readonly store = inject(TaskStore);
+  protected readonly ui = inject(UiStateService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  constructor() {
+    void this.store.load();
+  }
+
+  signOut(): void {
+    this.auth.signOut();
+    this.store.reset();
+    this.ui.closeAll();
+    void this.router.navigateByUrl('/login');
+  }
+}

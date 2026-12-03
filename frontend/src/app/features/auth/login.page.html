@@ -1,0 +1,49 @@
+<main class="auth-screen">
+  <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <p class="eyebrow">TASKFLOW</p>
+    <h1>{{ heading() }}</h1>
+
+    @if (notice(); as message) {
+      <p class="notice" role="status">{{ message }}</p>
+    }
+
+    <label for="email">Email</label>
+    <input
+      id="email"
+      type="email"
+      formControlName="email"
+      autocomplete="email"
+      maxlength="254"
+      [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+      [attr.aria-describedby]="fieldError('email') ? 'email-error' : null" />
+    @if (fieldError('email'); as message) {
+      <small class="field-error" id="email-error">{{ message }}</small>
+    }
+
+    <label for="password">Password</label>
+    <input
+      id="password"
+      type="password"
+      formControlName="password"
+      [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+      [attr.maxlength]="passwordMax"
+      [attr.aria-invalid]="fieldError('password') ? 'true' : null"
+      [attr.aria-describedby]="fieldError('password') ? 'password-error' : mode() === 'register' ? 'password-hint' : null" />
+    @if (fieldError('password'); as message) {
+      <small class="field-error" id="password-error">{{ message }}</small>
+    } @else if (mode() === 'register') {
+      <small class="auth-hint" id="password-hint">Use {{ passwordMin }} to {{ passwordMax }} characters.</small>
+    }
+
+    @if (serverError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+
+    <button class="primary" type="submit" [disabled]="busy()">
+      {{ busy() ? 'Please wait…' : mode() === 'register' ? 'Register' : 'Sign in' }}
+    </button>
+    <button class="auth-switch" type="button" (click)="toggleMode()">
+      {{ mode() === 'register' ? 'Already registered? Sign in' : 'Create an account' }}
+    </button>
+  </form>
+</main>

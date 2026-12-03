@@ -1,0 +1,34 @@
+<div class="shell" [class.compact]="ui.compactCards()">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="topbar">
+    <a class="brand" routerLink="/board" aria-label="Taskflow board">
+      <span class="brand-mark" aria-hidden="true">t</span><span aria-hidden="true">task<span>flow</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Taskflow workspace">
+      <a routerLink="/board" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">▦</span> Board</a>
+      <a routerLink="/activity" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <span aria-hidden="true">◷</span> Activity
+        @if (store.activity().length) {
+          <span class="activity-count" [attr.aria-label]="store.activity().length + ' changes'">{{ store.activity().length }}</span>
+        }
+      </a>
+      <button type="button" class="nav-settings" (click)="ui.settingsOpen.set(true)">
+        <span aria-hidden="true">⚙</span><span class="settings-label">Settings</span>
+      </button>
+    </nav>
+    <button class="nav-settings" type="button" (click)="signOut()">Sign out</button>
+    <button class="primary new-task" type="button" (click)="ui.openTaskForm()"><span aria-hidden="true">＋</span> New task</button>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <router-outlet />
+    <footer><span>Taskflow <i>•</i> Team workspace</span><span>Keep work moving, together.</span></footer>
+  </main>
+
+  @if (ui.taskFormOpen()) {
+    <app-task-form-dialog (closed)="ui.taskFormOpen.set(false)" />
+  }
+  @if (ui.settingsOpen()) {
+    <app-settings-dialog (closed)="ui.settingsOpen.set(false)" />
+  }
+</div>
