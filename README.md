@@ -1,78 +1,94 @@
-# Taskflow: Team Task Management
+# Taskflow: Team Task Board
 
-A full-stack task board for small teams. A three-column board gives a project lead a quick view of open, active, and completed work. Team members can add tasks, assign owners, set priorities and due dates, search, filter by status, move tasks through the workflow, and delete completed or obsolete work. A session activity view records board changes, while settings toggle compact task cards.
+[![Build and test](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/codeql.yml)
+[![Container image scan](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/image-scan.yml/badge.svg)](https://github.com/Ash-oezstzzf/task-management-app/actions/workflows/image-scan.yml)
 
-## Stack
+A shared task board for small teams. Plan work in three columns, assign owners, set priorities and due dates, search and filter, and move tasks forward with one click. An Angular 22 app with a Spring Boot 4 API on PostgreSQL, in English and German, accessible (WCAG 2.1 AA) and hardened for the public internet.
 
-- Angular 22 frontend
-- Java 17 and Spring Boot 4.2 REST API (Spring Security with signed JWT sessions in HttpOnly cookies, CSRF protection, Flyway, JPA, Micrometer)
-- PostgreSQL database (`task_management`) on the local server
+**Live demo:** https://taskflow-demo-8zfa.onrender.com/. Create an account with any made-up email. The sample tasks are read-only; the tasks you add are yours to edit and delete, and everyone can move tasks across the board. The demo runs on a free tier, so the first request after a quiet period takes about a minute.
+
+![The task board with summary cards and the To do, In progress and Done columns](docs/screenshots/board.png)
+
+| German interface | Typed form in a focus-managed dialog | Phone layout |
+|---|---|---|
+| ![The board in German](docs/screenshots/board-de.png) | ![New task dialog](docs/screenshots/new-task.png) | ![The board on a phone](docs/screenshots/board-mobile.png) |
+
+## What this project shows
+
+- **Modern Angular:** standalone components, a signal store (`TaskStore`) with computed columns and counts, zoneless change detection, lazy routes (board, activity) with functional guards, a functional HTTP interceptor, typed reactive forms, and `@defer` dialogs.
+- **Product details:** one-click moves between columns, overdue highlighting, search and status filter, a session activity log, compact cards in Settings, and edit/delete rights mirrored from the server.
+- **Internationalisation without a library:** typed EN/DE translations (a missing German text fails the build), German date formats, translated page titles.
+- **Accessibility:** skip link, visible focus, dialogs that trap and return focus and close with Escape, descriptive button labels ("Move to In progress: …"), contrast checked with axe in every end-to-end run.
+- **Backend:** Spring Boot 4.2 and Spring Security 7, packages by feature, DTOs at the edge, Flyway migrations, Bean Validation, Micrometer metrics, and the schema tested on real PostgreSQL with Testcontainers.
+- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, an audit log and task ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
+
+## Architecture
+
+```text
+Browser (Angular 22)                     Spring Boot 4.2 API                      PostgreSQL
+ routes: login, board,        /api/*     security: cookie + CSRF, JWT check,      tasks
+ activity                   -------->    rate limits, CSP nonce                   app_users
+ TaskStore (signals)        <--------    task: controller -> service -> JPA       (Flyway V1, V2)
+ interceptor: 401 -> login    JSON       account: sign-up, sign-in, lockout
+```
+
+The API also serves the built Angular app, so everything runs on one origin with no CORS in production.
+
+| Package / folder | Responsibility |
+|---|---|
+| `backend/.../task` | `TaskController` → `TaskService` → `TaskRepository`, with `TaskRequest`/`TaskResponse` DTOs (entities never leave the service) |
+| `backend/.../account` | Sign-up (honeypot, Turnstile), sign-in with lockout, token issuing, session endpoint, admin account list |
+| `backend/.../security` | Security filter chain, session cookie and CSRF, JWT signing and checks (HS256, issuer, expiry), current user, rate limits |
+| `backend/.../web` | Error handling, request ids and audit log, CSP nonce, Angular app shell, OpenAPI description |
+| `frontend/src/app/core` | Auth service, guards and interceptor; task API and store; i18n; UI state |
+| `frontend/src/app/features` | Login, board, activity, settings, task form dialog |
+
+## Quality checks
+
+| Layer | Tool | What it covers |
+|---|---|---|
+| Unit and component | Vitest (`npm test` in `frontend/`) | Signal store, auth interceptor, translations, date handling, and the whole app bootstrapped like production with a faked backend |
+| API | JUnit + MockMvc (`mvn test` in `backend/`) | Validation, ownership, token checks (tampered, unsigned, expired), exposed endpoints, headers, rate limits, metrics, Turnstile |
+| Database | Testcontainers PostgreSQL 18 | Migrations, schema validation and the API on real PostgreSQL |
+| End-to-end | Playwright (`npm run e2e` in `frontend/`) | The real stack in a browser: sign-in, tasks, language switch, CSRF, cookie flags, forged tokens, stored XSS, CSP |
+| Accessibility | axe-core in Playwright | WCAG 2.1 AA on every screen and dialog, in English and German |
+| Security scanning | CodeQL, Trivy, OWASP ZAP, Dependabot, `npm audit` | Code, container image, the running app and dependencies |
+
+CI runs all of them on every push; the end-to-end job starts the app against a PostgreSQL container.
 
 ## Run locally
 
-Start the API from the `backend` directory in one terminal. Configure PostgreSQL at `localhost:5433`, create the `task_management` database owned by the `task_app` role, then put `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in an untracked `.env` file in `backend/`. On the development machine used for this portfolio, start the prepared local database from the workspace root with `powershell -ExecutionPolicy Bypass -File .tools/start-portfolio-postgres.ps1`. Board changes persist in PostgreSQL; tests use an isolated in-memory H2 database.
+Requirements: Java 17+, Maven 3.9+, Node 22+, PostgreSQL 16+.
+
+Create a `task_management` database, then put `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, a random `JWT_SECRET` of at least 32 characters and the exact `CORS_ALLOWED_ORIGINS` in an untracked `.env` in `backend/`.
 
 ```sh
-cd backend
-mvn spring-boot:run
+cd backend && mvn spring-boot:run                 # API on http://localhost:8080 (Flyway creates the schema)
+cd frontend && npm ci --ignore-scripts && npm start   # UI on http://localhost:4200, /api proxied (proxy.conf.json)
 ```
 
-Start the UI in another terminal:
+Optional settings:
 
-```sh
-cd frontend
-npm ci --ignore-scripts
-npm start
-```
+- `API_DOCS_ENABLED=true` serves OpenAPI 3.1 and Swagger UI at `/swagger-ui/index.html` (off in production).
+- Rate limits: `AUTH_RATE_LIMIT_PER_MINUTE` (default 10), `API_RATE_LIMIT_PER_MINUTE` (120), `SIGNUP_RATE_LIMIT_PER_HOUR` (5).
+- `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` switch on the Cloudflare Turnstile check on sign-up; without them it is off. See [SECURITY.md](SECURITY.md#operations).
 
-The UI dev server needs an `/api` proxy to `http://localhost:8080`; see `proxy.conf.json`.
-
-The board uses a distinct navy and coral theme, with task cards arranged by workflow status. Activity lists changes made during the current browser session; Settings toggles compact card spacing.
+Sample data should use fictional names only.
 
 ## Test
 
 ```sh
 cd backend && mvn test
 cd frontend && npm test && npm run build
+cd frontend && E2E_BASE_URL=http://localhost:18090 npm run e2e   # against a running app; uses the installed Microsoft Edge locally
 ```
 
-Sample records should use synthetic names only. Set `JWT_SECRET` and exact `CORS_ALLOWED_ORIGINS` in an untracked `.env` before starting the backend. Sign-up is protected by Cloudflare Turnstile when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set; without them the check is off. The threat model, OWASP Top 10 mapping, security controls and known limitations are in [SECURITY.md](SECURITY.md); deployment and rollback in [deploy/blue-green/README.md](deploy/blue-green/README.md).
+For local end-to-end runs, start the API with `AUTH_RATE_LIMIT_PER_MINUTE=200` and `SIGNUP_RATE_LIMIT_PER_HOUR=200`.
 
-## Quality checks
+## Deployment
 
-| Layer | Tool | What it covers |
-|---|---|---|
-| Unit and component | Vitest (`npm test` in `frontend/`) | Signal store, auth interceptor, translations, and full-app flows bootstrapped like production |
-| Backend | JUnit + MockMvc (`mvn test` in `backend/`) | API, validation, authorization, token checks (tampered, unsigned, expired), exposed endpoints, security headers, rate limiting, metrics |
-| Database | Testcontainers PostgreSQL 18 | Flyway migration, schema validation and the API on real PostgreSQL (runs when Docker is available, always in CI) |
-| End-to-end | Playwright (`npm run e2e` in `frontend/`) | Real stack (Angular + Spring Boot + PostgreSQL): sign-in, tasks, language switch, security checks (XSS, forged tokens, admin access) |
-| Accessibility | axe-core in Playwright | WCAG 2.1 AA on every screen and dialog, in English and German |
-| Security scanning | CodeQL, Trivy, OWASP ZAP baseline, Dependabot, `npm audit` | Code, container image, running app and dependencies; see [SECURITY.md](SECURITY.md) |
+- [deploy/render/Dockerfile](deploy/render/Dockerfile): the single container behind the live demo on Render.
+- [deploy/blue-green](deploy/blue-green/README.md): a self-hosted Docker Compose setup with two API slots behind Nginx, for releases without downtime and quick rollback.
 
-CI runs all of them on every push; the end-to-end job starts the app against a PostgreSQL container.
-
-Run the end-to-end tests locally against a running app (default `http://localhost:18090`, uses the installed Microsoft Edge):
-
-```sh
-cd frontend
-E2E_BASE_URL=http://localhost:18090 npm run e2e
-```
-
-For local end-to-end runs, start the backend with `AUTH_RATE_LIMIT_PER_MINUTE=200` and `SIGNUP_RATE_LIMIT_PER_HOUR=200`; production keeps the defaults of 10 sign-in attempts per minute and 5 new accounts per hour per client.
-
-## Backend structure
-
-The API is organised by feature under `backend/src/main/java/dev/portfolio/tasks`:
-
-| Package | Contents |
-|---|---|
-| `task` | Board use cases: `TaskController` → `TaskService` → `TaskRepository`, with `TaskRequest`/`TaskResponse` DTOs (entities never leave the service) |
-| `account` | Sign-up and sign-in (`AuthService`: BCrypt, lockout, honeypot), token issuing (`TokenIssuer`), admin account list |
-| `security` | HTTP security rules and headers, session cookie and CSRF, JWT signing/verification with Spring's Nimbus support (HS256, issuer and expiry checked), `CurrentUser`, per-client rate limits |
-| `web` | JSON error handling, request ids and audit log, nonce-based CSP and the Angular app shell, OpenAPI description |
-
-API documentation (OpenAPI 3.1 and Swagger UI at `/swagger-ui/index.html`) is generated from the code but only served when `API_DOCS_ENABLED=true`; production keeps it off. Business metrics (`taskflow.tasks.*`, `taskflow.auth.*`) are recorded with Micrometer; only `/actuator/health` is published.
-
-## Languages and accessibility
-
-The interface is available in English and German (switch in the top bar or in Settings; the choice is remembered). Translations are typed: a missing German text fails the build. Keyboard users get a skip link, visible focus, and dialogs that trap focus, close with Escape and return focus; all text meets WCAG 2.1 AA contrast.
+How the project was modernized step by step is in [PROJECT_PROCESS.md](PROJECT_PROCESS.md).
