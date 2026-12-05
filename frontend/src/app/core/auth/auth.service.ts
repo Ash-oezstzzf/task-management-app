@@ -54,6 +54,19 @@ export class AuthService {
     }
   }
 
+  /** "Try the demo": the server creates a throwaway account and signs this browser in to it. */
+  async startDemo(): Promise<AuthResult> {
+    try {
+      const session = await firstValueFrom(this.http.post<Session>('/api/auth/demo', null));
+      this._session.set(session);
+      this.restored = Promise.resolve();
+      return { ok: true };
+    } catch (error) {
+      const status = error instanceof HttpErrorResponse ? error.status : -1;
+      return { ok: false, message: status === 429 ? 'auth.err.tooMany' : status === 0 ? 'auth.err.offline' : 'auth.err.demo' };
+    }
+  }
+
   /** Ends the session on the server (which clears the cookie) and locally. */
   async signOut(): Promise<void> {
     this.forget();

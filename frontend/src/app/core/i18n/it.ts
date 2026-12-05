@@ -47,6 +47,10 @@ export const IT: Record<TranslationKey, string> = {
   'auth.err.offline': 'Il server non è raggiungibile. Controlla la connessione e riprova.',
   'auth.err.login': 'Email o password non corretti.',
   'auth.err.register': 'Impossibile creare l’account. Riprova.',
+  'auth.err.demo': 'Impossibile avviare la demo. Riprova.',
+  'login.demo': 'Prova la demo',
+  'login.demoNote': 'Esplora l’app con attività di esempio, senza registrazione. Gli account demo vengono eliminati dopo un giorno.',
+  'login.or': 'oppure accedi con il tuo account',
 
   'board.eyebrow': 'AREA DEL TEAM',
   'board.overview': 'PANORAMICA',

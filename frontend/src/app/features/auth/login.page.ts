@@ -65,6 +65,19 @@ export class LoginPage {
     return this.i18n.t('login.err.field');
   }
 
+  async tryDemo(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.serverError.set(null);
+    const result = await this.auth.startDemo();
+    this.busy.set(false);
+    if (result.ok) {
+      await this.router.navigateByUrl('/board');
+    } else {
+      this.serverError.set(result.message);
+    }
+  }
+
   async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

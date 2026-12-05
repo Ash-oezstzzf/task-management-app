@@ -12,6 +12,16 @@
     <p class="tf-tagline">{{ i18n.t('login.tagline') }}</p>
     <h1>{{ i18n.t(mode() === 'login' ? 'login.welcome' : 'login.create') }}</h1>
 
+    @if (mode() === 'login') {
+      <div class="demo-entry">
+        <button class="demo-button" type="button" (click)="tryDemo()" [disabled]="busy()" aria-describedby="demo-note">
+          <span aria-hidden="true">▶</span> {{ i18n.t('login.demo') }}
+        </button>
+        <small class="auth-hint" id="demo-note">{{ i18n.t('login.demoNote') }}</small>
+      </div>
+      <p class="auth-or"><span>{{ i18n.t('login.or') }}</span></p>
+    }
+
     @if (expired()) {
       <p class="notice" role="status">{{ i18n.t('login.expired') }}</p>
     }

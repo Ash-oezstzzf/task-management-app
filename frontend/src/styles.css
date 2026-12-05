@@ -285,3 +285,21 @@ html { scroll-padding-top: 100px; }
 }
 /* On the glass bar the control outlines need a little more light to stay visible. */
 .topbar .lang-toggle, .topbar>.nav-settings, .topbar .theme-toggle { border-color: rgba(255, 255, 255, 0.2); }
+
+/* ---- "Try the demo" on the sign-in card ---- */
+.demo-entry { display: grid; gap: 8px; }
+.demo-button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid #08c0cf; border-radius: 10px; background: #e7f8fa; color: #21142e; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, transform 0.15s ease; }
+.demo-button:hover { background: #c7eff4; }
+.demo-button:focus-visible { outline: 3px solid #855eab; outline-offset: 2px; }
+.demo-button:disabled { opacity: 0.6; cursor: wait; }
+.demo-button span { font-size: 11px; }
+.demo-entry .auth-hint { margin: 0; }
+.auth-or { display: flex; align-items: center; gap: 10px; margin: 2px 0; color: #635c73; font-size: 13px; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: #e2deea; }
+[data-theme='dark'] .demo-button { background: rgba(8, 192, 207, 0.14); color: #e6fbfd; }
+[data-theme='dark'] .demo-button:hover { background: rgba(8, 192, 207, 0.24); }
+[data-theme='dark'] .auth-or { color: #b9b0ca; }
+[data-theme='dark'] .auth-or::before, [data-theme='dark'] .auth-or::after { background: #413e4f; }
+@media (prefers-reduced-motion: no-preference) { .demo-button:hover { transform: translateY(-1px); } }
+/* The sign-in screen is a <main> too: keep the page-width rule for main from narrowing it. */
+main.auth-screen { width: auto; max-width: none; margin: 0; }

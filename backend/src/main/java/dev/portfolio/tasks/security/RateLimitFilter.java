@@ -50,7 +50,7 @@ class RateLimitFilter extends OncePerRequestFilter {
         // The sign-up form's site-key lookup is not a credential attempt, so it does not use the sign-in budget.
         boolean credentials = path.startsWith("/api/auth/") && !path.equals("/api/auth/human-check");
         boolean allowed = credentials ? hit(client, auth) : hit(client, api);
-        if (allowed && "POST".equals(request.getMethod()) && path.equals("/api/auth/register")) {
+        if (allowed && "POST".equals(request.getMethod()) && (path.equals("/api/auth/register") || path.equals("/api/auth/demo"))) {
             allowed = hit(client, signup);
         }
         if (!allowed) {

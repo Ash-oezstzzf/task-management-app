@@ -47,6 +47,10 @@ export const ES: Record<TranslationKey, string> = {
   'auth.err.offline': 'No se puede conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.',
   'auth.err.login': 'Correo electrónico o contraseña incorrectos.',
   'auth.err.register': 'No se pudo crear la cuenta. Vuelve a intentarlo.',
+  'auth.err.demo': 'No se pudo iniciar la demo. Vuelve a intentarlo.',
+  'login.demo': 'Probar la demo',
+  'login.demoNote': 'Explora la app con tareas de ejemplo, sin registrarte. Las cuentas de demo se eliminan después de un día.',
+  'login.or': 'o inicia sesión con tu cuenta',
 
   'board.eyebrow': 'ESPACIO DEL EQUIPO',
   'board.overview': 'RESUMEN',

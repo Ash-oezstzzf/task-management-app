@@ -26,9 +26,11 @@ public class AuthController {
     private final AuthService auth;
     private final SessionCookie sessionCookie;
     private final HumanCheck humanCheck;
+    private final DemoAccounts demoAccounts;
 
-    public AuthController(AuthService auth, SessionCookie sessionCookie, HumanCheck humanCheck) {
+    public AuthController(AuthService auth, SessionCookie sessionCookie, HumanCheck humanCheck, DemoAccounts demoAccounts) {
         this.auth = auth;
+        this.demoAccounts = demoAccounts;
         this.sessionCookie = sessionCookie;
         this.humanCheck = humanCheck;
     }
@@ -45,6 +47,13 @@ public class AuthController {
                                     HttpServletResponse response) {
         // With server.forward-headers-strategy=native this is the real client IP behind the trusted proxy.
         return start(auth.register(credentials, request.getRemoteAddr()), response);
+    }
+
+    /** "Try the demo": signs the visitor in to a fresh throwaway account (see DemoAccounts). */
+    @PostMapping("/demo")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SessionResponse demo(HttpServletResponse response) {
+        return start(demoAccounts.create(), response);
     }
 
     @PostMapping("/login")
