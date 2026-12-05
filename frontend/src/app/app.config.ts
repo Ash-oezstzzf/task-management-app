@@ -6,7 +6,7 @@ import localeFr from '@angular/common/locales/fr';
 import localeHi from '@angular/common/locales/hi';
 import localeIt from '@angular/common/locales/it';
 import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
-import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title.strategy';
@@ -17,7 +17,7 @@ for (const locale of [localeDe, localeFr, localeIt, localeEs, localeHi]) registe
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(routes, withComponentInputBinding(), withViewTransitions({ skipInitialTransition: true })),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     provideHttpClient(withFetch(), withInterceptors([authInterceptor]))
   ]

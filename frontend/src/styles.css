@@ -175,3 +175,113 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:#b42318!import
 
 /* ---- Violet + cyan palette (recoloured with .tools/theme/recolor.py; status reds, priorities and "done" green kept) ---- */
 .stat-open .stat-icon,.empty-board>span{color:#0b5f6e}
+
+/* ---- Glass and depth -------------------------------------------------------------------------
+   Violet, cyan and indigo glows and a faint grid sit behind the signed-in app (.backdrop,
+   app.component.ts). Lanes, stats and panels are frosted glass over them, cards are almost solid,
+   and the top bar floats as a dark glass bar. The glows drift by a fraction of the scroll position
+   (--sy, set in app.component.ts). Text colours were checked against the strongest glow, so contrast
+   stays AA without the blur too. Reduced motion: nothing moves. No backdrop-filter: solid panels.
+   Forced colours: no glows. */
+:root {
+  --glass: rgba(255, 255, 255, 0.6);
+  --glass-strong: rgba(255, 255, 255, 0.88);
+  --glass-line: rgba(41, 33, 56, 0.09);
+  --glass-shine: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 1px 2px rgba(33, 20, 46, 0.04), 0 12px 32px rgba(33, 20, 46, 0.07);
+  --orb-violet: rgba(139, 92, 246, 0.16);
+  --orb-cyan: rgba(8, 192, 207, 0.15);
+  --orb-indigo: rgba(99, 102, 241, 0.11);
+  --grid-line: rgba(41, 33, 56, 0.05);
+  --bar-glass: rgba(33, 20, 46, 0.86);
+  --lane-todo: rgba(233, 237, 244, 0.62);
+  --lane-progress: rgba(241, 234, 249, 0.62);
+  --lane-done: rgba(230, 240, 235, 0.62);
+}
+:root[data-theme='dark'] {
+  --glass: rgba(31, 27, 43, 0.6);
+  --glass-strong: rgba(31, 27, 43, 0.88);
+  --glass-line: rgba(255, 255, 255, 0.07);
+  --glass-shine: rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.35);
+  --orb-violet: rgba(139, 92, 246, 0.2);
+  --orb-cyan: rgba(8, 192, 207, 0.13);
+  --orb-indigo: rgba(99, 102, 241, 0.13);
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --bar-glass: rgba(14, 9, 22, 0.8);
+  --lane-todo: rgba(47, 43, 60, 0.62);
+  --lane-progress: rgba(48, 43, 54, 0.62);
+  --lane-done: rgba(46, 42, 59, 0.62);
+}
+
+/* The page colour lives on :root, so the shell is see-through and the glows show. */
+.shell, [data-theme='dark'] .shell { background: transparent; }
+
+/* Behind everything: fixed to the viewport, below the page (z-index -1). */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.orb { position: absolute; width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle at center, var(--tint) 0%, transparent 68%); }
+.orb-violet { --size: min(820px, 130vw); --tint: var(--orb-violet); right: -18%; top: -12%; }
+.orb-cyan { --size: min(720px, 120vw); --tint: var(--orb-cyan); left: -20%; top: 30%; }
+.orb-indigo { --size: min(620px, 110vw); --tint: var(--orb-indigo); right: 10%; top: 70%; }
+.grid-layer { position: absolute; inset: 0; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 56px 56px; mask-image: linear-gradient(to bottom, #000 0, transparent 80%); -webkit-mask-image: linear-gradient(to bottom, #000 0, transparent 80%); }
+
+/* The top bar floats as dark glass and stays in view. */
+.topbar { position: sticky; top: 12px; z-index: 50; margin: 12px 12px 0; border-radius: 16px; background: var(--bar-glass); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 30px rgba(33, 20, 46, 0.2); }
+@media (min-width: 801px) {
+  .topbar { margin: 12px max(12px, calc((100vw - 1264px) / 2)) 0; padding: 0 22px; }
+}
+html { scroll-padding-top: 100px; }
+
+/* Frosted panels */
+.lane, .stats article, .activity-panel {
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+}
+.lane { background: var(--lane-todo); border: 1px solid var(--glass-line); border-radius: 14px; }
+.lane-in_progress { background: var(--lane-progress); }
+.lane-done { background: var(--lane-done); }
+[data-theme='dark'] .lane { background: var(--lane-todo); }
+[data-theme='dark'] .lane-in_progress { background: var(--lane-progress); }
+[data-theme='dark'] .lane-done { background: var(--lane-done); }
+.stats article { border-radius: 14px; }
+.stat-open { background: rgba(231, 248, 250, 0.7); }
+.stat-progress { background: rgba(244, 235, 253, 0.7); }
+.stat-done { background: rgba(231, 244, 239, 0.7); }
+[data-theme='dark'] .stat-open { background: rgba(30, 43, 45, 0.7); }
+[data-theme='dark'] .stat-progress { background: rgba(47, 41, 55, 0.7); }
+[data-theme='dark'] .stat-done { background: rgba(36, 46, 42, 0.7); }
+.activity-panel, [data-theme='dark'] .activity-panel { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px; }
+.task-card, [data-theme='dark'] .task-card { background: var(--glass-strong); border-color: var(--glass-line); border-radius: 10px; }
+.task-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.search, .status-filter select, [data-theme='dark'] .search, [data-theme='dark'] .status-filter select { background: var(--glass-strong); }
+.dialog, .confirm-dialog { border-radius: 14px; }
+
+/* Parallax (transforms only; --sy is unset, so 0, under reduced motion). */
+@media (prefers-reduced-motion: no-preference) {
+  .orb-violet { transform: translate3d(0, max(-260px, calc(var(--sy, 0) * -0.12px)), 0); }
+  .orb-cyan { transform: translate3d(0, max(-260px, calc(var(--sy, 0) * -0.07px)), 0); }
+  .orb-indigo { transform: translate3d(0, max(-260px, calc(var(--sy, 0) * -0.05px)), 0); }
+  .grid-layer { transform: translate3d(0, max(-400px, calc(var(--sy, 0) * -0.3px)), 0); }
+  /* Page changes cross-fade and the new page rises slightly (View Transitions, app.config.ts). */
+  ::view-transition-old(root) { animation: 160ms ease-out both vt-fade-out; }
+  ::view-transition-new(root) { animation: 260ms ease-out both vt-rise-in; }
+}
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-rise-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Browsers without backdrop-filter get solid panels instead of see-through ones. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar { background: #21142e; }
+  .lane { background: #e9edf4; } .lane-in_progress { background: #f1eaf9; } .lane-done { background: #e6f0eb; }
+  .activity-panel, .task-card, .search, .status-filter select { background: #fff; }
+  [data-theme='dark'] .lane { background: #2f2b3c; } [data-theme='dark'] .lane-in_progress { background: #302b36; } [data-theme='dark'] .lane-done { background: #2e2a3b; }
+  [data-theme='dark'] .activity-panel, [data-theme='dark'] .task-card, [data-theme='dark'] .search, [data-theme='dark'] .status-filter select { background: #1f1b2b; }
+}
+@media (forced-colors: active) {
+  .backdrop { display: none; }
+}
+/* On the glass bar the control outlines need a little more light to stay visible. */
+.topbar .lang-toggle, .topbar>.nav-settings, .topbar .theme-toggle { border-color: rgba(255, 255, 255, 0.2); }
