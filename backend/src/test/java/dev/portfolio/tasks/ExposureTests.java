@@ -102,4 +102,10 @@ class ExposureTests {
                     .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"));
         }
     }
+
+    @Test
+    void onlyTheFaviconMayBeLoadedByOtherSites() throws Exception {
+        mvc.perform(get("/favicon.svg")).andExpect(header().string("Cross-Origin-Resource-Policy", "cross-origin"));
+        mvc.perform(get("/actuator/health")).andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"));
+    }
 }
