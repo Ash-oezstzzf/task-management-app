@@ -52,7 +52,8 @@ public class SecurityConfig {
                             @Value("${SESSION_COOKIE_SECURE:true}") boolean secureCookies,
                             @Value("${AUTH_RATE_LIMIT_PER_MINUTE:10}") int authLimit,
                             @Value("${API_RATE_LIMIT_PER_MINUTE:120}") int apiLimit,
-                            @Value("${SIGNUP_RATE_LIMIT_PER_HOUR:5}") int signupLimit) throws Exception {
+                            @Value("${SIGNUP_RATE_LIMIT_PER_HOUR:5}") int signupLimit,
+                            @Value("${MAIL_RATE_LIMIT_PER_HOUR:10}") int mailLimit) throws Exception {
         return http
                 // The session is a cookie, so every state-changing request must also echo the XSRF-TOKEN cookie
                 // in the X-XSRF-TOKEN header (double submit). Angular's HttpClient does this automatically.
@@ -81,7 +82,7 @@ public class SecurityConfig {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(JsonErrors.unauthorized(sessionCookie))
                         .accessDeniedHandler(JsonErrors.forbidden()))
-                .addFilterBefore(new RateLimitFilter(authLimit, apiLimit, signupLimit), CsrfFilter.class)
+                .addFilterBefore(new RateLimitFilter(authLimit, apiLimit, signupLimit, mailLimit), CsrfFilter.class)
                 .addFilterBefore(sessionTokenFilter(jwtDecoder, jwtAuthenticationConverter, sessionCookie),
                         AnonymousAuthenticationFilter.class)
                 .build();

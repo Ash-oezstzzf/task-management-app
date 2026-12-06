@@ -38,6 +38,10 @@ public class AppUser {
 
     private Instant lockedUntil;
 
+    /** False until the owner types the code we emailed them (only when email codes are on). */
+    @Column(nullable = false)
+    private boolean emailVerified;
+
     protected AppUser() {
         // for JPA
     }
@@ -52,6 +56,18 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public AppRole getRole() { return role; }
     public Instant getCreatedAt() { return createdAt; }
+    public boolean isEmailVerified() { return emailVerified; }
+
+    void markEmailVerified() {
+        emailVerified = true;
+    }
+
+    /** A new password also lifts a lockout: the owner just proved they control the email address. */
+    void changePassword(String newHash) {
+        passwordHash = newHash;
+        failedLogins = 0;
+        lockedUntil = null;
+    }
 
     public boolean isLocked(Instant now) {
         return lockedUntil != null && now.isBefore(lockedUntil);

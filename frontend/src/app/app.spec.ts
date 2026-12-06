@@ -66,6 +66,8 @@ describe('Taskflow app', () => {
   });
 
   afterEach(() => {
+    // The sign-in page asks once which options the server has on; tests that do not care answer "none".
+    http.match('/api/auth/human-check').forEach(request => request.flush({ siteKey: null, emailCodes: false }));
     http.verify();
     appRef.destroy();
     document.querySelector('app-root')?.remove();
@@ -93,6 +95,68 @@ describe('Taskflow app', () => {
     await stable();
     expect($('.error')?.textContent).toContain('Email or password is incorrect.');
     expect($<HTMLButtonElement>('button[type=submit]')!.textContent).not.toContain('Please wait');
+  });
+
+  it('resets a forgotten password with the emailed code', async () => {
+    await start('/login', false);
+    http.expectOne('/api/auth/human-check').flush({ siteKey: null, emailCodes: true });
+    await stable();
+    $<HTMLButtonElement>('.auth-link')!.click();
+    await stable();
+    expect($('h1')?.textContent).toContain('Reset your password');
+    expect(document.activeElement).toBe($('h1'));
+
+    type('#email', 'ada@example.test');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    const forgot = http.expectOne('/api/auth/password/forgot');
+    expect(forgot.request.body).toEqual({ email: 'ada@example.test' });
+    forgot.flush(null, { status: 202, statusText: 'Accepted' });
+    await stable();
+    expect($('h1')?.textContent).toContain('Choose a new password');
+    expect(text()).toContain('ada@example.test');
+    expect($<HTMLButtonElement>('.auth-link.resend')!.disabled).toBe(true);
+
+    type('#code', '12345');
+    type('#new-password', 'a-brand-new-passphrase');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    expect(text()).toContain('Enter the 6 digits from the email.');
+    http.expectNone('/api/auth/password/reset');
+
+    type('#code', '123456');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    const reset = http.expectOne('/api/auth/password/reset');
+    expect(reset.request.body).toEqual({ email: 'ada@example.test', code: '123456', password: 'a-brand-new-passphrase' });
+    reset.flush(session);
+    await stable();
+    http.expectOne('/api/tasks').flush(tasks);
+    await stable();
+    expect(location.pathname).toBe('/board');
+  });
+
+  it('asks for the emailed code after sign-up when the server wants it confirmed', async () => {
+    await start('/login', false);
+    http.expectOne('/api/auth/human-check').flush({ siteKey: null, emailCodes: true });
+    await stable();
+    $<HTMLButtonElement>('.auth-switch')!.click();
+    await stable();
+    type('#email', 'new.user@example.test');
+    type('#password', 'long-enough-password');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    http.expectOne('/api/auth/register').flush({ email: 'new.user@example.test', verificationRequired: true }, { status: 202, statusText: 'Accepted' });
+    await stable();
+    expect($('h1')?.textContent).toContain('Check your email');
+    expect(location.pathname).toBe('/login');
+
+    type('#code', '654321');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    http.expectOne('/api/auth/verify-email').flush({ reason: 'CODE_WRONG' }, { status: 400, statusText: 'Bad Request' });
+    await stable();
+    expect($('.error')?.textContent).toContain('That code isn’t right.');
   });
 
   it('registers, then opens the board with the tasks from the API', async () => {

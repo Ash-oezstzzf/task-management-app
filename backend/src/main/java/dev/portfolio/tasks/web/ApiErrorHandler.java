@@ -26,6 +26,10 @@ public class ApiErrorHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<Map<String, String>> apiError(ApiException e, HttpServletRequest request) {
+        if (e.reason() != null) {
+            return ResponseEntity.status(e.status())
+                    .body(Map.of("error", e.getMessage(), "reason", e.reason(), "path", request.getRequestURI()));
+        }
         return error(e.status(), e.getMessage(), request);
     }
 

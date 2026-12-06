@@ -3,6 +3,10 @@ package dev.portfolio.tasks.account;
 import dev.portfolio.tasks.security.SessionCookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import dev.portfolio.tasks.account.CodeRequests.PendingVerification;
+import dev.portfolio.tasks.account.CodeRequests.ResetPassword;
+import dev.portfolio.tasks.account.CodeRequests.SendCode;
+import dev.portfolio.tasks.account.CodeRequests.VerifyEmail;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +20,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Sign-up, sign-in, the current session and sign-out. The token is set as an HttpOnly cookie and never
+ * Sign-up (with an emailed code when a mail provider is configured), sign-in, password reset, the current
+ * session and sign-out. The token is set as an HttpOnly cookie and never
  * appears in a response body.
  */
 @RestController
@@ -27,26 +32,58 @@ public class AuthController {
     private final SessionCookie sessionCookie;
     private final HumanCheck humanCheck;
     private final DemoAccounts demoAccounts;
+    private final AccountEmails accountEmails;
 
-    public AuthController(AuthService auth, SessionCookie sessionCookie, HumanCheck humanCheck, DemoAccounts demoAccounts) {
+    public AuthController(AuthService auth, SessionCookie sessionCookie, HumanCheck humanCheck, DemoAccounts demoAccounts,
+                          AccountEmails accountEmails) {
         this.auth = auth;
+        this.accountEmails = accountEmails;
         this.demoAccounts = demoAccounts;
         this.sessionCookie = sessionCookie;
         this.humanCheck = humanCheck;
     }
 
-    /** The public Turnstile site key for the sign-up form; null when the human check is off. */
+    /**
+     * What the sign-in page needs to know: the public Turnstile site key (null when the human check is off) and
+     * whether email codes (sign-up confirmation, "Forgot password?") are on.
+     */
     @GetMapping("/human-check")
-    public HumanCheckConfig humanCheck() {
-        return new HumanCheckConfig(humanCheck.siteKey());
+    public AuthOptions options() {
+        return new AuthOptions(humanCheck.siteKey(), accountEmails.enabled());
     }
 
+    /** 201 and signed in; or 202 when the account first needs the code we just emailed. */
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public SessionResponse register(@Valid @RequestBody Credentials credentials, HttpServletRequest request,
-                                    HttpServletResponse response) {
+    public ResponseEntity<Object> register(@Valid @RequestBody Credentials credentials, HttpServletRequest request,
+                                           HttpServletResponse response) {
         // With server.forward-headers-strategy=native this is the real client IP behind the trusted proxy.
-        return start(auth.register(credentials, request.getRemoteAddr()), response);
+        return auth.register(credentials, request.getRemoteAddr())
+                .<ResponseEntity<Object>>map(signedIn -> ResponseEntity.status(HttpStatus.CREATED).body(start(signedIn, response)))
+                .orElseGet(() -> ResponseEntity.accepted().body(PendingVerification.of(Emails.normalise(credentials.email()))));
+    }
+
+    @PostMapping("/verify-email")
+    public SessionResponse verifyEmail(@Valid @RequestBody VerifyEmail body, HttpServletResponse response) {
+        return start(accountEmails.verifyEmail(body), response);
+    }
+
+    /** Always 202: the answer never says whether the address has an account waiting for confirmation. */
+    @PostMapping("/verify-email/resend")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void resendVerification(@Valid @RequestBody SendCode body) {
+        accountEmails.resendVerification(body.email());
+    }
+
+    /** Always 202: the answer never says whether the address has an account. */
+    @PostMapping("/password/forgot")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void forgotPassword(@Valid @RequestBody SendCode body) {
+        accountEmails.forgotPassword(body.email());
+    }
+
+    @PostMapping("/password/reset")
+    public SessionResponse resetPassword(@Valid @RequestBody ResetPassword body, HttpServletResponse response) {
+        return start(accountEmails.resetPassword(body), response);
     }
 
     /** "Try the demo": signs the visitor in to a fresh throwaway account (see DemoAccounts). */
@@ -77,7 +114,7 @@ public class AuthController {
         sessionCookie.clear(response);
     }
 
-    public record HumanCheckConfig(String siteKey) {
+    public record AuthOptions(String siteKey, boolean emailCodes) {
     }
 
     private SessionResponse start(SignedIn signedIn, HttpServletResponse response) {

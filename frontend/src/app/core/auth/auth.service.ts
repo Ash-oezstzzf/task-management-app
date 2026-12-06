@@ -12,8 +12,11 @@ export interface Session {
   expiresAt: string;
 }
 
-/** Result of a sign-in or registration attempt. */
-export type AuthResult = { ok: true } | { ok: false; message: TranslationKey };
+/**
+ * Result of a sign-in, registration or code attempt. needsCode: the account waits for the code we emailed
+ * (after sign-up, or when signing in to an account that was never confirmed).
+ */
+export type AuthResult = { ok: true; needsCode?: boolean } | { ok: false; message: TranslationKey; needsCode?: boolean };
 
 /**
  * Holds the current session as a signal.
@@ -45,13 +48,58 @@ export class AuthService {
         ? { email: email.trim(), password, website, ...(captchaToken ? { captchaToken } : {}) }
         : { email: email.trim(), password };
     try {
-      const session = await firstValueFrom(this.http.post<Session>(`/api/auth/${mode}`, body));
-      this._session.set(session);
-      this.restored = Promise.resolve();
+      const response = await firstValueFrom(this.http.post<Session>(`/api/auth/${mode}`, body, { observe: 'response' }));
+      // 202: the account exists but waits for the code we just emailed; nobody is signed in yet.
+      if (response.status === 202) return { ok: true, needsCode: true };
+      this.signedIn(response.body);
       return { ok: true };
     } catch (error) {
-      return { ok: false, message: authErrorMessage(error, mode) };
+      const message = authErrorMessage(error, mode);
+      return message === 'auth.err.notVerified' ? { ok: false, message, needsCode: true } : { ok: false, message };
     }
+  }
+
+  /** The code from the sign-up email: confirms the address and signs in. */
+  verifyEmail(email: string, code: string): Promise<AuthResult> {
+    return this.signInWith('/api/auth/verify-email', { email: email.trim(), code });
+  }
+
+  /** The code from the reset email plus the new password: saves it and signs in. */
+  resetPassword(email: string, code: string, password: string): Promise<AuthResult> {
+    return this.signInWith('/api/auth/password/reset', { email: email.trim(), code, password });
+  }
+
+  /** Asks for a new sign-up code. The server answers alike for every address, so only failures matter. */
+  resendCode(email: string): Promise<AuthResult> {
+    return this.requestCode('/api/auth/verify-email/resend', email);
+  }
+
+  /** Asks for a password reset code (sent only if the address has an account; the answer never says). */
+  forgotPassword(email: string): Promise<AuthResult> {
+    return this.requestCode('/api/auth/password/forgot', email);
+  }
+
+  private async requestCode(url: string, email: string): Promise<AuthResult> {
+    try {
+      await firstValueFrom(this.http.post<void>(url, { email: email.trim() }));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: authErrorMessage(error, 'login') };
+    }
+  }
+
+  private async signInWith(url: string, body: object): Promise<AuthResult> {
+    try {
+      this.signedIn(await firstValueFrom(this.http.post<Session>(url, body)));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: authErrorMessage(error, 'login') };
+    }
+  }
+
+  private signedIn(session: Session | null): void {
+    this._session.set(session);
+    this.restored = Promise.resolve();
   }
 
   /** "Try the demo": the server creates a throwaway account and signs this browser in to it. */
@@ -84,9 +132,21 @@ export class AuthService {
   }
 }
 
+/** The server's machine-readable reasons for email and code problems, and what to show for each. */
+const REASONS: Record<string, TranslationKey> = {
+  EMAIL_DISPOSABLE: 'auth.err.disposable',
+  EMAIL_NO_MAIL: 'auth.err.noMail',
+  EMAIL_NOT_VERIFIED: 'auth.err.notVerified',
+  CODE_WRONG: 'auth.err.codeWrong',
+  CODE_EXPIRED: 'auth.err.codeExpired',
+  EMAIL_CODES_OFF: 'auth.err.codesOff'
+};
+
 /** Maps API errors to messages that do not reveal whether an account exists (except on register). */
 export function authErrorMessage(error: unknown, mode: AuthMode): TranslationKey {
   const status = error instanceof HttpErrorResponse ? error.status : 0;
+  const reason = error instanceof HttpErrorResponse ? (error.error as { reason?: unknown } | null)?.reason : undefined;
+  if (typeof reason === 'string' && REASONS[reason]) return REASONS[reason];
   switch (status) {
     case 429:
       return 'auth.err.tooMany';

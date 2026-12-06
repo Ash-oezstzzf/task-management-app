@@ -36,6 +36,12 @@ declare global {
   }
 }
 
+/** Sign-in page settings from the server. emailCodes: sign-up confirmation and "Forgot password?" are on. */
+export interface AuthOptions {
+  siteKey: string | null;
+  emailCodes: boolean;
+}
+
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 /**
@@ -45,19 +51,24 @@ const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render
 @Injectable({ providedIn: 'root' })
 export class HumanCheckService {
   private readonly http = inject(HttpClient);
-  private siteKeyRequest?: Promise<string | null>;
+  private optionsRequest?: Promise<AuthOptions>;
   private scriptRequest?: Promise<Turnstile>;
 
-  /** The public site key, or null when the server has the human check switched off. */
-  siteKey(): Promise<string | null> {
-    this.siteKeyRequest ??= firstValueFrom(this.http.get<{ siteKey: string | null }>('/api/auth/human-check')).then(
-      config => config?.siteKey ?? null,
+  /** What the server has switched on: the human check (with its public site key) and email codes. */
+  options(): Promise<AuthOptions> {
+    this.optionsRequest ??= firstValueFrom(this.http.get<Partial<AuthOptions> | null>('/api/auth/human-check')).then(
+      config => ({ siteKey: config?.siteKey ?? null, emailCodes: config?.emailCodes === true }),
       () => {
-        this.siteKeyRequest = undefined;
-        return null;
+        this.optionsRequest = undefined;
+        return { siteKey: null, emailCodes: false };
       }
     );
-    return this.siteKeyRequest;
+    return this.optionsRequest;
+  }
+
+  /** The public site key, or null when the server has the human check switched off. */
+  async siteKey(): Promise<string | null> {
+    return (await this.options()).siteKey;
   }
 
   load(): Promise<Turnstile> {

@@ -10,9 +10,9 @@
       <app-language-picker light />
     </div>
     <p class="tf-tagline">{{ i18n.t('login.tagline') }}</p>
-    <h1>{{ i18n.t(mode() === 'login' ? 'login.welcome' : 'login.create') }}</h1>
+    <h1 #heading tabindex="-1">{{ i18n.t(titles[step()]) }}</h1>
 
-    @if (mode() === 'login') {
+    @if (step() === 'login') {
       <div class="demo-entry">
         <button class="demo-button" type="button" (click)="tryDemo()" [disabled]="busy()" aria-describedby="demo-note">
           <span aria-hidden="true">▶</span> {{ i18n.t('login.demo') }}
@@ -22,10 +22,61 @@
       <p class="auth-or"><span>{{ i18n.t('login.or') }}</span></p>
     }
 
-    @if (expired()) {
+    @if (expired() && step() === 'login') {
       <p class="notice" role="status">{{ i18n.t('login.expired') }}</p>
     }
+    @if (notice(); as key) {
+      <p class="notice" role="status">{{ i18n.t(key) }}</p>
+    }
 
+    @switch (step()) {
+      @case ('verify') {
+        <p class="auth-intro">{{ i18n.t('login.verifyIntro', { email: codeEmail() }) }}</p>
+      }
+      @case ('forgot') {
+        <p class="auth-intro">{{ i18n.t('login.forgotIntro') }}</p>
+      }
+      @case ('reset') {
+        <p class="auth-intro">{{ i18n.t('login.resetIntro', { email: codeEmail() }) }}</p>
+      }
+    }
+
+    @if (step() === 'verify' || step() === 'reset') {
+      <div class="code-fields" [formGroup]="codeForm">
+        <label for="code">{{ i18n.t('login.code') }}</label>
+        <input
+          id="code"
+          class="code-input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          formControlName="code"
+          [attr.aria-invalid]="codeError('code') ? 'true' : null"
+          [attr.aria-describedby]="codeError('code') ? 'code-error' : 'code-hint'" />
+        @if (codeError('code'); as message) {
+          <small class="field-error" id="code-error">{{ message }}</small>
+        } @else {
+          <small class="auth-hint" id="code-hint">{{ i18n.t('login.codeHint') }}</small>
+        }
+        @if (step() === 'reset') {
+          <label for="new-password">{{ i18n.t('login.newPassword') }}</label>
+          <input
+            id="new-password"
+            type="password"
+            formControlName="newPassword"
+            autocomplete="new-password"
+            [attr.maxlength]="lengthParams.max"
+            [attr.aria-invalid]="codeError('newPassword') ? 'true' : null"
+            [attr.aria-describedby]="codeError('newPassword') ? 'new-password-error' : 'new-password-hint'" />
+          @if (codeError('newPassword'); as message) {
+            <small class="field-error" id="new-password-error">{{ message }}</small>
+          } @else {
+            <small class="auth-hint" id="new-password-hint">{{ i18n.t('login.passwordHint', lengthParams) }}</small>
+          }
+        }
+      </div>
+    } @else {
     <label for="email">{{ i18n.t('login.email') }}</label>
     <input
       id="email"
@@ -39,12 +90,15 @@
       <small class="field-error" id="email-error">{{ message }}</small>
     }
 
-    @if (mode() === 'register') {
+    }
+
+    @if (step() === 'register') {
       <div class="trap" aria-hidden="true">
         <label for="website">Website</label>
         <input id="website" type="text" formControlName="website" tabindex="-1" autocomplete="off" />
       </div>
     }
+    @if (step() === 'login' || step() === 'register') {
     <label for="password">{{ i18n.t('login.password') }}</label>
     <input
       id="password"
@@ -59,8 +113,12 @@
     } @else if (mode() === 'register') {
       <small class="auth-hint" id="password-hint">{{ i18n.t('login.passwordHint', lengthParams) }}</small>
     }
+    @if (step() === 'login' && emailCodes()) {
+      <button class="auth-link" type="button" (click)="go('forgot')">{{ i18n.t('login.forgot') }}</button>
+    }
+    }
 
-    @if (mode() === 'register' && humanCheckKey(); as siteKey) {
+    @if (step() === 'register' && humanCheckKey(); as siteKey) {
       <app-human-check [siteKey]="siteKey" (token)="humanCheckToken.set($event)" />
       <small class="auth-hint">{{ i18n.t('humanCheck.note') }}</small>
     }
@@ -70,10 +128,19 @@
     }
 
     <button class="primary" type="submit" [disabled]="busy()">
-      {{ i18n.t(busy() ? 'login.wait' : mode() === 'register' ? 'login.register' : 'login.signIn') }}
+      {{ i18n.t(busy() ? 'login.wait' : submitLabel()) }}
     </button>
-    <button class="auth-switch" type="button" (click)="toggleMode()">
-      {{ i18n.t(mode() === 'register' ? 'login.toSignIn' : 'login.toRegister') }}
-    </button>
+    @if (step() === 'verify' || step() === 'reset') {
+      <button class="auth-link resend" type="button" (click)="resend()" [disabled]="busy() || resendWait() > 0">
+        {{ resendWait() > 0 ? i18n.t('login.resendIn', { seconds: resendWait() }) : i18n.t('login.resend') }}
+      </button>
+    }
+    @if (step() === 'login' || step() === 'register') {
+      <button class="auth-switch" type="button" (click)="toggleMode()">
+        {{ i18n.t(step() === 'register' ? 'login.toSignIn' : 'login.toRegister') }}
+      </button>
+    } @else {
+      <button class="auth-switch" type="button" (click)="go('login')">{{ i18n.t('login.back') }}</button>
+    }
   </form>
 </main>

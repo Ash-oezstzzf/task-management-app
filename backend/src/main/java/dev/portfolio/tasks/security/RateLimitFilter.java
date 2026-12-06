@@ -12,7 +12,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Fixed-window limits per client IP: a tight one for sign-in, a looser one for the rest of the API, and an
- * hourly cap on new accounts against sign-up bots. The client IP comes from the trusted proxy's
+ * hourly cap on new accounts against sign-up bots, and an hourly cap on requests that send an email code (on
+ * top of the per-account limits in EmailCodes), which protects inboxes and the mail provider's daily quota. The client IP comes from the trusted proxy's
  * X-Forwarded-For (server.forward-headers-strategy=native), never from a header the client could fake.
  * In memory, so it protects one instance; scaling out would need a shared store such as Redis.
  */
@@ -29,9 +30,11 @@ class RateLimitFilter extends OncePerRequestFilter {
     private final Limit auth;
     private final Limit api;
     private final Limit signup;
+    private final Limit mail;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
-    RateLimitFilter(int authPerMinute, int apiPerMinute, int signupsPerHour) {
+    RateLimitFilter(int authPerMinute, int apiPerMinute, int signupsPerHour, int mailsPerHour) {
+        this.mail = new Limit("mail", mailsPerHour, Duration.ofHours(1));
         this.auth = new Limit("auth", authPerMinute, Duration.ofMinutes(1));
         this.api = new Limit("api", apiPerMinute, Duration.ofMinutes(1));
         this.signup = new Limit("signup", signupsPerHour, Duration.ofHours(1));
@@ -52,6 +55,10 @@ class RateLimitFilter extends OncePerRequestFilter {
         boolean allowed = credentials ? hit(client, auth) : hit(client, api);
         if (allowed && "POST".equals(request.getMethod()) && (path.equals("/api/auth/register") || path.equals("/api/auth/demo"))) {
             allowed = hit(client, signup);
+        }
+        if (allowed && "POST".equals(request.getMethod())
+                && (path.equals("/api/auth/verify-email/resend") || path.equals("/api/auth/password/forgot"))) {
+            allowed = hit(client, mail);
         }
         if (!allowed) {
             response.setStatus(429);

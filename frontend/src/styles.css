@@ -303,3 +303,15 @@ html { scroll-padding-top: 100px; }
 @media (prefers-reduced-motion: no-preference) { .demo-button:hover { transform: translateY(-1px); } }
 /* The sign-in screen is a <main> too: keep the page-width rule for main from narrowing it. */
 main.auth-screen { width: auto; max-width: none; margin: 0; }
+
+/* Email codes: verify, forgot and reset steps on the sign-in card */
+.code-fields { display: contents; }
+.auth-intro { margin: -6px 0 0; color: #4f465f; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.auth-card .code-input { font: 700 24px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: 0.45em; text-align: center; }
+.auth-link { justify-self: start; margin-top: -8px; padding: 2px 0; border: 0; background: none; color: #5d5093; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-link.resend { justify-self: center; margin-top: -4px; }
+.auth-link:disabled { color: #6f677c; text-decoration: none; cursor: default; }
+.auth-card h1:focus { outline: none; }
+[data-theme='dark'] .auth-intro { color: #cfc6dd; }
+[data-theme='dark'] .auth-link { color: #b8adf3; }
+[data-theme='dark'] .auth-link:disabled { color: #a79fb5; }

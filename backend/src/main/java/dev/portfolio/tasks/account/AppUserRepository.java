@@ -13,4 +13,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     boolean existsByEmail(String email);
 
     List<AppUser> findByEmailEndingWithAndCreatedAtBefore(String suffix, Instant cutoff);
+
+    List<AppUser> findByEmailVerifiedFalseAndCreatedAtBefore(Instant cutoff);
 }

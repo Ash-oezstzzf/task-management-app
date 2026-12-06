@@ -49,7 +49,10 @@ public class DemoAccounts {
 
     @Transactional
     public SignedIn create() {
-        AppUser user = users.save(new AppUser("demo-" + random(6) + DOMAIN, passwords.encode(random(24))));
+        AppUser demo = new AppUser("demo-" + random(6) + DOMAIN, passwords.encode(random(24)));
+        // Demo addresses cannot receive mail, and nobody else can ever sign in to them, so there is nothing to confirm.
+        demo.markEmailVerified();
+        AppUser user = users.save(demo);
         metrics.counter("taskflow.auth.demo_accounts").increment();
         audit.event("DEMO_SIGNUP", user.getId());
         return SignedIn.of(user, tokens.issue(user));
