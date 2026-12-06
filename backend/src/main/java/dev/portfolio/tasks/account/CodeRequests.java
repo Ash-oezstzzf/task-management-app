@@ -17,12 +17,12 @@ public final class CodeRequests {
 
     public record VerifyEmail(
             @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank @Pattern(regexp = "\d{6}") String code) {
+            @NotBlank @Pattern(regexp = "[0-9]{6}") String code) {
     }
 
     public record ResetPassword(
             @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank @Pattern(regexp = "\d{6}") String code,
+            @NotBlank @Pattern(regexp = "[0-9]{6}") String code,
             @NotBlank @Size(min = 12, max = 72) String password) {
 
         @Override
