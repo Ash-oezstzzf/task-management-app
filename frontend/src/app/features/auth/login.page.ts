@@ -78,6 +78,8 @@ export class LoginPage {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(PASSWORD_MAX)]
     }),
+    /** Sign-up only: must repeat the password (checked here; the server never sees it). */
+    confirmPassword: new FormControl('', { nonNullable: true }),
     /** Honeypot: hidden from people and assistive tech, so only sign-up bots fill it in (the server rejects those). */
     website: new FormControl('', { nonNullable: true })
   });
@@ -87,7 +89,8 @@ export class LoginPage {
     newPassword: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(PASSWORD_MAX)]
-    })
+    }),
+    confirmNewPassword: new FormControl('', { nonNullable: true })
   });
 
   readonly submitLabel = computed<TranslationKey>(() => {
@@ -126,6 +129,7 @@ export class LoginPage {
     this.notice.set(null);
     this.humanCheckToken.set(null);
     this.codeForm.reset();
+    this.form.controls.confirmPassword.reset();
     // The form changed under the keyboard user's feet: start them at the new heading.
     afterNextRender(() => this.heading().nativeElement.focus(), { injector: this.injector });
   }
@@ -138,6 +142,15 @@ export class LoginPage {
     if (control.hasError('email')) return this.i18n.t('login.err.emailInvalid');
     if (control.hasError('minlength') || control.hasError('maxlength')) return this.i18n.t('login.err.passwordLength', this.lengthParams);
     return this.i18n.t('login.err.field');
+  }
+
+  /** True once the repeat field was left (or the form sent) and it differs from the password above it. */
+  mismatch(which: 'register' | 'reset'): boolean {
+    const [password, repeat] =
+      which === 'register'
+        ? [this.form.controls.password, this.form.controls.confirmPassword]
+        : [this.codeForm.controls.newPassword, this.codeForm.controls.confirmNewPassword];
+    return repeat.touched && repeat.value !== password.value;
   }
 
   codeError(name: 'code' | 'newPassword'): string | null {
@@ -186,7 +199,7 @@ export class LoginPage {
   }
 
   private async signInOrUp(): Promise<void> {
-    if (this.form.invalid) {
+    if (this.form.invalid || (this.mode() === 'register' && this.form.controls.confirmPassword.value !== this.form.controls.password.value)) {
       this.form.markAllAsTouched();
       return;
     }
@@ -212,6 +225,7 @@ export class LoginPage {
     } else {
       this.serverError.set(result.message);
       this.form.controls.password.reset();
+      this.form.controls.confirmPassword.reset();
       if (register) this.humanCheckWidget()?.reset();
     }
   }
@@ -244,7 +258,8 @@ export class LoginPage {
   }
 
   private async saveNewPassword(): Promise<void> {
-    if (this.codeForm.invalid) {
+    const { confirmNewPassword, newPassword: typed } = this.codeForm.getRawValue();
+    if (this.codeForm.invalid || confirmNewPassword !== typed) {
       this.codeForm.markAllAsTouched();
       return;
     }
@@ -273,6 +288,7 @@ export class LoginPage {
     this.go(step);
     this.codeEmail.set(email.trim());
     this.form.controls.password.reset();
+    this.form.controls.confirmPassword.reset();
     this.startResendWait();
   }
 

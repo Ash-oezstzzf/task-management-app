@@ -74,6 +74,18 @@
           } @else {
             <small class="auth-hint" id="new-password-hint">{{ i18n.t('login.passwordHint', lengthParams) }}</small>
           }
+          <label for="confirm-new-password">{{ i18n.t('login.confirmNewPassword') }}</label>
+          <input
+            id="confirm-new-password"
+            type="password"
+            formControlName="confirmNewPassword"
+            autocomplete="new-password"
+            [attr.maxlength]="lengthParams.max"
+            [attr.aria-invalid]="mismatch('reset') ? 'true' : null"
+            [attr.aria-describedby]="mismatch('reset') ? 'confirm-new-password-error' : null" />
+          @if (mismatch('reset')) {
+            <small class="field-error" id="confirm-new-password-error">{{ i18n.t('login.err.mismatch') }}</small>
+          }
         }
       </div>
     } @else {
@@ -112,6 +124,20 @@
       <small class="field-error" id="password-error">{{ message }}</small>
     } @else if (mode() === 'register') {
       <small class="auth-hint" id="password-hint">{{ i18n.t('login.passwordHint', lengthParams) }}</small>
+    }
+    @if (step() === 'register') {
+      <label for="confirm-password">{{ i18n.t('login.confirmPassword') }}</label>
+      <input
+        id="confirm-password"
+        type="password"
+        formControlName="confirmPassword"
+        autocomplete="new-password"
+        [attr.maxlength]="lengthParams.max"
+        [attr.aria-invalid]="mismatch('register') ? 'true' : null"
+        [attr.aria-describedby]="mismatch('register') ? 'confirm-password-error' : null" />
+      @if (mismatch('register')) {
+        <small class="field-error" id="confirm-password-error">{{ i18n.t('login.err.mismatch') }}</small>
+      }
     }
     @if (step() === 'login' && emailCodes()) {
       <button class="auth-link" type="button" (click)="go('forgot')">{{ i18n.t('login.forgot') }}</button>

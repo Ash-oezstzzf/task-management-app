@@ -119,6 +119,7 @@ describe('Taskflow app', () => {
 
     type('#code', '12345');
     type('#new-password', 'a-brand-new-passphrase');
+    type('#confirm-new-password', 'a-brand-new-passphrase');
     $<HTMLButtonElement>('button[type=submit]')!.click();
     await stable();
     expect(text()).toContain('Enter the 6 digits from the email.');
@@ -136,6 +137,26 @@ describe('Taskflow app', () => {
     expect(location.pathname).toBe('/board');
   });
 
+  it('will not sign up until both passwords match', async () => {
+    await start('/login', false);
+    $<HTMLButtonElement>('.auth-switch')!.click();
+    http.expectOne('/api/auth/human-check').flush({ siteKey: null, emailCodes: false });
+    await stable();
+    type('#email', 'new.user@example.test');
+    type('#password', 'long-enough-password');
+    type('#confirm-password', 'long-enough-passw0rd');
+    await stable();
+    expect($('#confirm-password-error')?.textContent).toContain('The passwords don’t match.');
+    expect($('#confirm-password')!.getAttribute('aria-invalid')).toBe('true');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    http.expectNone('/api/auth/register');
+
+    type('#confirm-password', 'long-enough-password');
+    await stable();
+    expect($('#confirm-password-error')).toBeNull();
+  });
+
   it('asks for the emailed code after sign-up when the server wants it confirmed', async () => {
     await start('/login', false);
     http.expectOne('/api/auth/human-check').flush({ siteKey: null, emailCodes: true });
@@ -144,6 +165,7 @@ describe('Taskflow app', () => {
     await stable();
     type('#email', 'new.user@example.test');
     type('#password', 'long-enough-password');
+    type('#confirm-password', 'long-enough-password');
     $<HTMLButtonElement>('button[type=submit]')!.click();
     await stable();
     http.expectOne('/api/auth/register').flush({ email: 'new.user@example.test', verificationRequired: true }, { status: 202, statusText: 'Accepted' });
@@ -168,6 +190,7 @@ describe('Taskflow app', () => {
     expect($('app-human-check')).toBeNull();
     type('#email', 'new.user@example.test');
     type('#password', 'long-enough-password');
+    type('#confirm-password', 'long-enough-password');
     $<HTMLButtonElement>('button[type=submit]')!.click();
     await stable();
 
@@ -205,6 +228,7 @@ describe('Taskflow app', () => {
       expect(text()).toContain('Sign-up is protected by Cloudflare Turnstile.');
       type('#email', 'new.user@example.test');
       type('#password', 'long-enough-password');
+      type('#confirm-password', 'long-enough-password');
 
       $<HTMLButtonElement>('button[type=submit]')!.click();
       await stable();
