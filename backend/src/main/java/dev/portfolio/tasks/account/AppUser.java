@@ -42,6 +42,10 @@ public class AppUser {
     @Column(nullable = false)
     private boolean emailVerified;
 
+    /** Copied into every session token; raising it ends every session issued before (see SessionCheck). */
+    @Column(nullable = false)
+    private int sessionVersion;
+
     protected AppUser() {
         // for JPA
     }
@@ -57,16 +61,26 @@ public class AppUser {
     public AppRole getRole() { return role; }
     public Instant getCreatedAt() { return createdAt; }
     public boolean isEmailVerified() { return emailVerified; }
+    public int getSessionVersion() { return sessionVersion; }
 
     void markEmailVerified() {
         emailVerified = true;
     }
 
-    /** A new password also lifts a lockout: the owner just proved they control the email address. */
+    /**
+     * A new password also lifts a lockout (the owner just proved who they are) and ends every existing session,
+     * so whoever knew the old password, or held a stolen session, is signed out.
+     */
     void changePassword(String newHash) {
         passwordHash = newHash;
         failedLogins = 0;
         lockedUntil = null;
+        endAllSessions();
+    }
+
+    /** Ends every session issued so far, on every device. */
+    void endAllSessions() {
+        sessionVersion++;
     }
 
     public boolean isLocked(Instant now) {

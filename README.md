@@ -21,7 +21,7 @@ A shared task board for small teams. Plan work in three columns, assign owners, 
 - **Internationalisation without a library:** typed translations in EN, DE, FR, IT, ES and HI (a missing text in any language fails the build), a language picker, plural rules per language (`Intl.PluralRules`), local date formats, translated page titles.
 - **Accessibility:** skip link, visible focus, dialogs that trap and return focus and close with Escape, descriptive button labels ("Move to In progress: …"), contrast checked with axe in every end-to-end run.
 - **Backend:** Spring Boot 4.2 and Spring Security 7, packages by feature, DTOs at the edge, Flyway migrations, Bean Validation, Micrometer metrics, and the schema tested on real PostgreSQL with Testcontainers.
-- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, email confirmation and password reset with one-time codes, an audit log and task ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
+- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, email confirmation and password reset with one-time codes, sessions the server can end early (sign out, sign out everywhere, password change), a breached-password check, an audit log and task ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
 
 ## Architecture
 
@@ -75,6 +75,7 @@ Optional settings:
 - Rate limits: `AUTH_RATE_LIMIT_PER_MINUTE` (default 10), `API_RATE_LIMIT_PER_MINUTE` (120), `SIGNUP_RATE_LIMIT_PER_HOUR` (5).
 - `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` switch on the Cloudflare Turnstile check on sign-up; without them it is off. See [SECURITY.md](SECURITY.md#operations).
 - `BREVO_API_KEY` and `MAIL_FROM` (a sender address verified in Brevo; `MAIL_FROM_NAME` defaults to Taskflow) switch on email codes: new accounts confirm their address with a 6-digit code, and "Forgot password?" appears on the sign-in page. Without them, sign-up signs straight in as before. For local development, `MAIL_LOG_ONLY=true` writes the emails to the log instead. `MAIL_RATE_LIMIT_PER_HOUR` (default 10) caps code requests per IP.
+- `BREACHED_PASSWORD_CHECK` (default `true`) refuses new passwords that appear in known data breaches, using the free Pwned Passwords range API (only a 5-character hash prefix leaves the server). Set it to `false` to work fully offline.
 
 Sample data should use fictional names only.
 

@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,10 +35,16 @@ public class AuthController {
     private final HumanCheck humanCheck;
     private final DemoAccounts demoAccounts;
     private final AccountEmails accountEmails;
+    private final AccountSessions sessions;
+    private final PasswordBreaches breaches;
+    private final JwtDecoder jwtDecoder;
 
     public AuthController(AuthService auth, SessionCookie sessionCookie, HumanCheck humanCheck, DemoAccounts demoAccounts,
-                          AccountEmails accountEmails) {
+                          AccountEmails accountEmails, AccountSessions sessions, PasswordBreaches breaches, JwtDecoder jwtDecoder) {
+        this.jwtDecoder = jwtDecoder;
         this.auth = auth;
+        this.sessions = sessions;
+        this.breaches = breaches;
         this.accountEmails = accountEmails;
         this.demoAccounts = demoAccounts;
         this.sessionCookie = sessionCookie;
@@ -56,6 +64,8 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<Object> register(@Valid @RequestBody Credentials credentials, HttpServletRequest request,
                                            HttpServletResponse response) {
+        // Before the transaction starts, so a slow answer never holds a database connection.
+        breaches.requireUnbreached(credentials.password());
         // With server.forward-headers-strategy=native this is the real client IP behind the trusted proxy.
         return auth.register(credentials, request.getRemoteAddr())
                 .<ResponseEntity<Object>>map(signedIn -> ResponseEntity.status(HttpStatus.CREATED).body(start(signedIn, response)))
@@ -83,6 +93,7 @@ public class AuthController {
 
     @PostMapping("/password/reset")
     public SessionResponse resetPassword(@Valid @RequestBody ResetPassword body, HttpServletResponse response) {
+        breaches.requireUnbreached(body.password());
         return start(accountEmails.resetPassword(body), response);
     }
 
@@ -108,9 +119,21 @@ public class AuthController {
         return ResponseEntity.ok(new SessionResponse(jwt.getClaimAsString(TokenIssuer.EMAIL_CLAIM), role, jwt.getExpiresAt()));
     }
 
+    /**
+     * Ends this session on the server too, so a copied cookie stops working at once, not when it expires. The
+     * security filter skips this path (a stale cookie must never block signing out), so the token is checked here
+     * and simply ignored when it is no longer valid.
+     */
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout(HttpServletResponse response) {
+    public void logout(HttpServletRequest request, HttpServletResponse response) {
+        sessionCookie.read(request).ifPresent(value -> {
+            try {
+                sessions.signOut(jwtDecoder.decode(value));
+            } catch (JwtException alreadyInvalid) {
+                // Expired, ended or tampered with: there is nothing left to end.
+            }
+        });
         sessionCookie.clear(response);
     }
 

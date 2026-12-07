@@ -98,3 +98,62 @@ describe('AuthService email codes', () => {
     expect(await result).toEqual({ ok: true });
   });
 });
+
+describe('AuthService account security', () => {
+  let auth: AuthService;
+  let backend: HttpTestingController;
+  const session = { email: 'ada@example.com', role: 'USER', expiresAt: '2030-01-01T00:00:00Z' };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()]
+    });
+    auth = TestBed.inject(AuthService);
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  it('changes the password and keeps the fresh session for this device', async () => {
+    const result = auth.changePassword('old-password-123', 'a-brand-new-passphrase');
+    const request = backend.expectOne('/api/account/password');
+    expect(request.request.body).toEqual({ currentPassword: 'old-password-123', newPassword: 'a-brand-new-passphrase' });
+    request.flush(session);
+    expect(await result).toEqual({ ok: true });
+    expect(auth.session()?.email).toBe('ada@example.com');
+  });
+
+  it('explains a wrong current password and a breached new one', async () => {
+    const wrong = auth.changePassword('nope', 'a-brand-new-passphrase');
+    backend.expectOne('/api/account/password').flush({ reason: 'CURRENT_PASSWORD_WRONG' }, { status: 400, statusText: 'Bad Request' });
+    expect(await wrong).toEqual({ ok: false, message: 'auth.err.currentWrong' });
+
+    const breached = auth.changePassword('old-password-123', 'password123456');
+    backend.expectOne('/api/account/password').flush({ reason: 'PASSWORD_BREACHED' }, { status: 400, statusText: 'Bad Request' });
+    expect(await breached).toEqual({ ok: false, message: 'auth.err.breached' });
+  });
+
+  it('refuses a breached password at sign-up', async () => {
+    const result = auth.authenticate('register', 'ada@example.com', 'password123456');
+    backend.expectOne('/api/auth/register').flush({ reason: 'PASSWORD_BREACHED' }, { status: 400, statusText: 'Bad Request' });
+    expect(await result).toEqual({ ok: false, message: 'auth.err.breached' });
+  });
+
+  it('signs out everywhere, and counts an already ended session as done', async () => {
+    auth['_session'].set(session as never);
+    const first = auth.signOutEverywhere();
+    backend.expectOne('/api/account/sign-out-everywhere').flush(null, { status: 204, statusText: 'No Content' });
+    expect(await first).toBe(true);
+    expect(auth.isAuthenticated()).toBe(false);
+
+    const again = auth.signOutEverywhere();
+    backend.expectOne('/api/account/sign-out-everywhere').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(await again).toBe(true);
+  });
+
+  it('stays signed in when the server cannot be reached', async () => {
+    auth['_session'].set(session as never);
+    const result = auth.signOutEverywhere();
+    backend.expectOne('/api/account/sign-out-everywhere').error(new ProgressEvent('error'));
+    expect(await result).toBe(false);
+    expect(auth.isAuthenticated()).toBe(true);
+  });
+});

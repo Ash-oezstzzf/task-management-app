@@ -315,3 +315,26 @@ main.auth-screen { width: auto; max-width: none; margin: 0; }
 [data-theme='dark'] .auth-intro { color: #cfc6dd; }
 [data-theme='dark'] .auth-link { color: #b8adf3; }
 [data-theme='dark'] .auth-link:disabled { color: #a79fb5; }
+/* Account security in the settings dialog. The dialog scrolls when it no longer fits the screen. */
+.settings-dialog{max-height:calc(100dvh - 40px);overflow-y:auto}
+.account-settings{margin-top:16px;padding-top:14px;border-top:1px solid #edf0f5}
+.account-settings h3{margin:0;color:#3a2c4c;font-size:15px}
+.account-settings .settings-copy{margin:6px 0 10px}
+.account-settings form{display:grid;gap:6px}
+.account-settings form>label{margin-top:6px;color:#5f5570;font-size:12px;font-weight:600}
+.account-settings :is(.field-error,.auth-hint){margin:0;font-size:12px;font-weight:400}
+.account-settings .error{margin:0}
+.account-settings form>.secondary{justify-self:start}
+.account-status{margin:0;color:#2f7a5b;font-size:13px}
+.account-status:empty{display:none}
+.account-everywhere{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #edf0f5}
+.account-everywhere b,.account-everywhere small{display:block}
+.account-everywhere b{color:#493d5a;font-size:13px}
+.account-everywhere small{margin-top:4px;color:#6f6681;font-size:12px}
+.account-everywhere .secondary{flex:none}
+[data-theme='dark'] .account-settings,[data-theme='dark'] .account-everywhere{border-top-color:#3e3a4b}
+[data-theme='dark'] .account-settings h3,[data-theme='dark'] .account-everywhere b{color:#d7c8f1}
+[data-theme='dark'] .account-settings form>label{color:#c0b7d1}
+[data-theme='dark'] .account-everywhere small{color:#b9b0ca}
+[data-theme='dark'] .account-status{color:#8fd6b4}
+@media(max-width:620px){.account-everywhere{flex-direction:column;align-items:flex-start}}

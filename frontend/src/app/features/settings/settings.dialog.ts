@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject, output } from '@angular/cor
 import { I18nService, LANGUAGES } from '../../core/i18n/i18n.service';
 import { UiStateService } from '../../core/ui/ui-state.service';
 import { DialogFocusDirective } from '../../shared/dialog-focus.directive';
+import { AccountSettings } from './account-settings';
 
 @Component({
   selector: 'app-settings-dialog',
-  imports: [DialogFocusDirective],
+  imports: [DialogFocusDirective, AccountSettings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="modal-backdrop" (click)="closed.emit()">
@@ -42,6 +43,7 @@ import { DialogFocusDirective } from '../../shared/dialog-focus.directive';
             }
           </select>
         </label>
+        <app-account-settings />
         <div class="dialog-actions">
           <button type="button" class="primary" (click)="closed.emit()">{{ i18n.t('settings.done') }}</button>
         </div>

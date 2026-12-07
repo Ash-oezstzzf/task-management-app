@@ -115,13 +115,38 @@ export class AuthService {
     }
   }
 
-  /** Ends the session on the server (which clears the cookie) and locally. */
+  /**
+   * Changes the password while signed in. The server signs out every other device and puts a fresh session
+   * on this one.
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<AuthResult> {
+    try {
+      this.signedIn(await firstValueFrom(this.http.post<Session>('/api/account/password', { currentPassword, newPassword })));
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: authErrorMessage(error, 'change') };
+    }
+  }
+
+  /** Ends every session of this account, on every device, including this one. False if the server was not reached. */
+  async signOutEverywhere(): Promise<boolean> {
+    try {
+      await firstValueFrom(this.http.post<void>('/api/account/sign-out-everywhere', null));
+    } catch (error) {
+      // 401: this session had already ended, which is the outcome asked for.
+      if (!(error instanceof HttpErrorResponse && error.status === 401)) return false;
+    }
+    this.forget();
+    return true;
+  }
+
+  /** Ends the session on the server (which clears the cookie and stops it working) and locally. */
   async signOut(): Promise<void> {
     this.forget();
     try {
       await firstValueFrom(this.http.post<void>('/api/auth/logout', null));
     } catch {
-      // The local session is gone either way; the cookie expires on its own within the hour.
+      // The local session is gone either way; the token itself expires within the hour.
     }
   }
 
@@ -139,11 +164,13 @@ const REASONS: Record<string, TranslationKey> = {
   EMAIL_NOT_VERIFIED: 'auth.err.notVerified',
   CODE_WRONG: 'auth.err.codeWrong',
   CODE_EXPIRED: 'auth.err.codeExpired',
-  EMAIL_CODES_OFF: 'auth.err.codesOff'
+  EMAIL_CODES_OFF: 'auth.err.codesOff',
+  PASSWORD_BREACHED: 'auth.err.breached',
+  CURRENT_PASSWORD_WRONG: 'auth.err.currentWrong'
 };
 
 /** Maps API errors to messages that do not reveal whether an account exists (except on register). */
-export function authErrorMessage(error: unknown, mode: AuthMode): TranslationKey {
+export function authErrorMessage(error: unknown, mode: AuthMode | 'change'): TranslationKey {
   const status = error instanceof HttpErrorResponse ? error.status : 0;
   const reason = error instanceof HttpErrorResponse ? (error.error as { reason?: unknown } | null)?.reason : undefined;
   if (typeof reason === 'string' && REASONS[reason]) return REASONS[reason];
@@ -159,6 +186,6 @@ export function authErrorMessage(error: unknown, mode: AuthMode): TranslationKey
     case 0:
       return 'auth.err.offline';
     default:
-      return mode === 'login' ? 'auth.err.login' : 'auth.err.register';
+      return mode === 'change' ? 'auth.err.change' : mode === 'login' ? 'auth.err.login' : 'auth.err.register';
   }
 }
