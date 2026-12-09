@@ -338,3 +338,42 @@ main.auth-screen { width: auto; max-width: none; margin: 0; }
 [data-theme='dark'] .account-everywhere small{color:#b9b0ca}
 [data-theme='dark'] .account-status{color:#8fd6b4}
 @media(max-width:620px){.account-everywhere{flex-direction:column;align-items:flex-start}}
+
+/* ---- Phones in landscape (up to 900px wide) get the two-row top bar too: on one row the links,
+   language, theme, sign-out and New task need more than 852px and pushed the page sideways. ---- */
+.topbar { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .topbar { height: auto; min-height: 60px; gap: 8px; padding: 10px 12px; }
+  .brand { margin-right: auto; }
+  .main-nav { order: 3; flex-basis: 100%; height: 36px; }
+  .main-nav :is(a, button) { height: 32px; font-size: 13px; }
+}
+
+/* ---- Sign-in card on small screens. The text buttons are at least 24px tall to tap (WCAG 2.5.8),
+   and on a phone zoomed to 200% the card keeps less padding so its fields still fit. ---- */
+.auth-switch, .auth-link { min-height: 24px; }
+.auth-link { padding: 3px 0; }
+@media (max-width: 360px) {
+  .auth-screen { padding: 12px; }
+  .auth-card { padding: 22px 16px; }
+  .auth-card select { max-width: 100%; }
+}
+/* minmax(0, …): without it the column never gets narrower than an input's default width. */
+.auth-card { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 360px) {
+  .auth-top { flex-wrap: wrap; gap: 8px; }
+  /* Board, Activity and Settings wrap onto two lines rather than run off a folded phone. */
+  .main-nav { height: auto; flex-wrap: wrap; row-gap: 4px; }
+  .main-nav :is(a, button) { padding: 0 8px; }
+  /* Three counters side by side don't fit: stack them. */
+  .stats, .board-columns { grid-template-columns: minmax(0, 1fr); }
+  .activity-page .page-heading { flex-wrap: wrap; }
+}
+
+/* ---- Dialogs open above the sticky top bar (z-index 50) and scroll when they are taller than the
+   screen, as on a phone in landscape; "safe" keeps the top of a tall dialog reachable. ---- */
+.modal-backdrop { z-index: 60; overflow-y: auto; place-items: safe center; }
+.confirm-backdrop { z-index: 61; overflow-y: auto; place-items: safe center; }
+
+/* A long unbroken word (a pasted link, a code name) wraps instead of pushing a narrow screen sideways. */
+.task-card h4, .task-description, .activity-entry p, .assignee { overflow-wrap: anywhere; }
