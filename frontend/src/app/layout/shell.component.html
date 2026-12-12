@@ -28,12 +28,12 @@
   </main>
 
   @if (ui.taskFormOpen()) {
-    @defer {
+    @defer (on immediate) {
       <app-task-form-dialog (closed)="ui.taskFormOpen.set(false)" />
     }
   }
   @if (ui.settingsOpen()) {
-    @defer {
+    @defer (on immediate) {
       <app-settings-dialog (closed)="ui.settingsOpen.set(false)" />
     }
   }
