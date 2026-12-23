@@ -11,6 +11,10 @@ updates:
     schedule: { interval: weekly }
     groups:
       frontend: { patterns: ["*"] }
+    ignore:
+      # Angular supports only certain TypeScript versions; take a new one with an Angular upgrade.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
