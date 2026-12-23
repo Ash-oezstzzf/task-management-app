@@ -29,6 +29,8 @@ export class TaskStore {
 
   private readonly _tasks = signal<TaskItem[]>([]);
   private readonly _loading = signal(false);
+  /** True once tasks have loaded at least once, so a reload keeps showing the board. */
+  private readonly _loaded = signal(false);
   private readonly _error = signal<TranslationKey | null>(null);
   private readonly _updating = signal<ReadonlySet<string>>(new Set());
   private readonly _activity = signal<ActivityEntry[]>([]);
@@ -36,6 +38,7 @@ export class TaskStore {
 
   readonly tasks = this._tasks.asReadonly();
   readonly loading = this._loading.asReadonly();
+  readonly loaded = this._loaded.asReadonly();
   readonly error = this._error.asReadonly();
   readonly updating = this._updating.asReadonly();
   readonly activity = this._activity.asReadonly();
@@ -69,6 +72,7 @@ export class TaskStore {
     this._loading.set(true);
     try {
       this._tasks.set(await firstValueFrom(this.api.list()));
+      this._loaded.set(true);
       this._error.set(null);
     } catch (error) {
       if (!isUnauthorized(error)) this._error.set('error.load');
@@ -128,6 +132,7 @@ export class TaskStore {
   /** Forgets everything (used on sign-out so the next user starts clean). */
   reset(): void {
     this._tasks.set([]);
+    this._loaded.set(false);
     this._activity.set([]);
     this._error.set(null);
     this._updating.set(new Set());

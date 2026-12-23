@@ -28,6 +28,8 @@ Please open a [private security advisory](../../security/advisories/new) on this
 
 ## Controls by OWASP Top 10 (2025)
 
+A longer version, with the exact file, test and CI job behind each claim, is in [docs/security/owasp-top10.md](docs/security/owasp-top10.md).
+
 | Category | What Taskflow does | Verified by |
 |---|---|---|
 | A01 Broken Access Control | Deny-by-default for `/api/**`; admin routes need `ROLE_ADMIN`; task ownership enforced server-side; random UUIDs instead of guessable ids | `TaskApiTests`, `security.e2e.ts` |
@@ -38,7 +40,7 @@ Please open a [private security advisory](../../security/advisories/new) on this
 | A06 Insecure Design | Threat model above; DTOs so clients cannot set internal fields (owner, role, ids); failure counts persist even when sign-in fails | Design review, tests |
 | A07 Authentication Failures | 12–72 character passwords; lockout; rate limits; Turnstile human check on sign-up; one-hour tokens that the server can end early (sign-out ends that session; a password change or reset and "sign out everywhere" end all of them); passwords found in data breaches refused; stale cookies cannot block sign-in | `AuthTokenTests`, `auth.e2e.ts` |
 | A08 Software or Data Integrity Failures | Signed tokens verified on every request (no `alg: none`); Flyway-versioned schema; images built from pinned base images in CI | `AuthTokenTests`, Testcontainers tests |
-| A09 Security Logging and Alerting Failures | Request log with request id; separate `audit` logger; emails only as hashes in logs; no bodies, passwords, tokens or hashes logged; Micrometer counters for sign-ins, lockouts and task activity | Code review |
+| A09 Security Logging and Alerting Failures | Request log with request id; separate `audit` logger; emails only as hashes in logs; no bodies, passwords, tokens or hashes logged; Micrometer counters for sign-ins, lockouts and task activity; one `alert event=LOGIN_FAILURE_SPIKE` line when failed sign-ins across all accounts pass a threshold (see [Watching failed sign-ins](#watching-failed-sign-ins)) | `FailedLoginAlarmTests` |
 | A10 Mishandling of Exceptional Conditions | Central error handler: 4xx with a safe message, 5xx with only a request id; `/error` never shows stack traces | `ExposureTests` |
 
 The checks follow the intent of the OWASP ASVS level 1 requirements for session management (V3), access control (V4) and input validation (V5).
@@ -54,6 +56,7 @@ The checks follow the intent of the OWASP ASVS level 1 requirements for session 
 | OWASP ZAP baseline (passive DAST) | `ci.yml` → e2e | a rule marked FAIL in `.zap/rules.tsv` triggers |
 | CodeQL (SAST, `security-extended`) | `codeql.yml` | results appear under Security → Code scanning |
 | Trivy image scan | `image-scan.yml` | a fixable HIGH or CRITICAL vulnerability is in the image |
+| Secret scanning (gitleaks, MIT) over the whole git history | `ci.yml` → secrets | a secret is found that is not an allowed fixture in `.gitleaks.toml` |
 | Dependabot | `.github/dependabot.yml` | opens weekly update pull requests |
 
 GitHub secret scanning is on for public repositories. Enabling **push protection** (Settings → Code security) additionally blocks pushes that contain secrets.
@@ -78,4 +81,20 @@ GitHub secret scanning is on for public repositories. Enabling **push protection
 - To promote an account to admin, connect to the database as an administrator and run `UPDATE app_users SET app_role='ADMIN' WHERE email=lower('account@example.test');`. The user must sign in again for the role to be in the token. There is deliberately no API for changing roles.
 - To unlock an account early: `UPDATE app_users SET locked_until=NULL, failed_logins=0 WHERE email=lower('account@example.test');`.
 - Watch for failed health checks, 5xx spikes, repeated 429 responses and `audit event=ACCOUNT_LOCKED` lines.
+
+### Watching failed sign-ins
+
+Every failed sign-in leaves an `audit event=LOGIN_FAILED` line (with the account id, or a short email hash for unknown addresses, plus the client IP and request id), and a lockout leaves `audit event=ACCOUNT_LOCKED`. Per-account lockout and per-IP rate limits do the blocking on their own.
+
+On top of that, `FailedLoginAlarm` counts failed sign-ins across all accounts in five-minute windows. The first time a window reaches `LOGIN_FAILURE_ALERT_THRESHOLD` (default 50), it writes one line at WARN to a separate `alert` logger:
+
+```
+alert event=LOGIN_FAILURE_SPIKE count=50 windowMinutes=5 since=2026-12-23T10:00:00Z
+```
+
+That pattern (many accounts, many IPs, each below its own limit) is what credential stuffing looks like. The line holds only counts, never emails or IPs.
+
+How it is watched today: the demo runs on Render's free plan, which keeps recent logs but cannot send log alerts. So the check is a manual one: search the service's logs for `LOGIN_FAILURE_SPIKE` and `ACCOUNT_LOCKED` when looking at the app, and after any report of trouble. On a host with log-based alerts (or a log shipper such as Grafana Loki or Vector), alert on the `alert` logger at WARN; no code change is needed.
+
+If a spike shows up, check the `audit` lines in that window for the IPs and accounts involved, unlock real users who were caught (see above), and lower `AUTH_RATE_LIMIT_PER_MINUTE` or turn on Turnstile if it continues.
 - Blue/green deployment and rollback: [deploy/blue-green/README.md](deploy/blue-green/README.md).

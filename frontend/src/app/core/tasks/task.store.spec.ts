@@ -86,6 +86,18 @@ describe('TaskStore', () => {
     expect(store.error()).toBeNull();
   });
 
+  it('counts as loaded only after a successful load, and keeps the board when a reload fails', async () => {
+    expect(store.loaded()).toBe(true);
+    const reload = store.load();
+    http.expectOne('/api/tasks').flush('down', { status: 500, statusText: 'Server Error' });
+    await reload;
+    expect(store.error()).toBe('error.load');
+    expect(store.loaded()).toBe(true);
+    expect(store.tasks().length).toBe(3);
+    store.reset();
+    expect(store.loaded()).toBe(false);
+  });
+
   it('forgets everything on reset', () => {
     store.query.set('x');
     store.reset();

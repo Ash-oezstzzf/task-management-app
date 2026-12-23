@@ -100,6 +100,8 @@ export const IT: Record<TranslationKey, string> = {
   'board.refresh': 'Aggiorna attività',
   'board.laneCount': '{count} attività',
   'board.laneEmpty': 'Qui non c’è niente al momento.',
+  'board.loading': 'Caricamento della bacheca…',
+  'board.retry': 'Riprova',
   'board.emptyTitle': 'Nessuna attività corrisponde a questi filtri',
   'board.emptyText': 'Prova un’altra ricerca o crea un’attività per il team.',
   'board.emptyAction': 'Crea un’attività',

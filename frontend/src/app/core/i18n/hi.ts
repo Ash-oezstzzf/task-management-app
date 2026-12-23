@@ -100,6 +100,8 @@ export const HI: Record<TranslationKey, string> = {
   'board.refresh': 'कार्य रीफ़्रेश करें',
   'board.laneCount': '{count} कार्य',
   'board.laneEmpty': 'अभी यहाँ कुछ नहीं है।',
+  'board.loading': 'बोर्ड लोड हो रहा है…',
+  'board.retry': 'फिर से कोशिश करें',
   'board.emptyTitle': 'इन फ़िल्टरों से कोई कार्य मेल नहीं खाता',
   'board.emptyText': 'कोई और खोज आज़माएँ, या टीम के लिए एक कार्य बनाएँ।',
   'board.emptyAction': 'कार्य बनाएँ',

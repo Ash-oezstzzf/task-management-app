@@ -100,6 +100,8 @@ export const FR: Record<TranslationKey, string> = {
   'board.refresh': 'Actualiser les tâches',
   'board.laneCount': '{count} tâches',
   'board.laneEmpty': 'Rien ici pour l’instant.',
+  'board.loading': 'Chargement du tableau…',
+  'board.retry': 'Réessayer',
   'board.emptyTitle': 'Aucune tâche ne correspond à ces filtres',
   'board.emptyText': 'Essayez une autre recherche ou créez une tâche pour l’équipe.',
   'board.emptyAction': 'Créer une tâche',

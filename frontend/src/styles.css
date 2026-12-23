@@ -377,3 +377,98 @@ main.auth-screen { width: auto; max-width: none; margin: 0; }
 
 /* A long unbroken word (a pasted link, a code name) wraps instead of pushing a narrow screen sideways. */
 .task-card h4, .task-description, .activity-entry p, .assignee { overflow-wrap: anywhere; }
+
+/* ---- Form fields: one look for the sign-in card, dialogs, search and filters ------------------
+   Light, faintly violet fields instead of the browser's grey boxes. Every field outline is at least
+   3:1 against the surface it sits on (WCAG 1.4.11): #8a8199 is 3.6:1 on white and #8a7da0 is
+   4.2:1 on the dark card. Text in fields is above 14:1 in both themes. Focus adds a cyan ring. */
+:root {
+  --field-bg: #fcfbfe;
+  --field-bg-hover: #ffffff;
+  --field-line: #8a8199;
+  --field-line-hover: #6b6280;
+  --field-text: #2b1d3a;
+  --field-placeholder: #6e6582;
+  --field-ring: rgba(8, 192, 207, 0.35);
+  --field-focus: #087f8c;
+}
+:root[data-theme='dark'] {
+  --field-bg: #1d1528;
+  --field-bg-hover: #221a2f;
+  --field-line: #8a7da0;
+  --field-line-hover: #a597bd;
+  --field-text: #efe6fa;
+  --field-placeholder: #a89dbb;
+  --field-ring: rgba(8, 192, 207, 0.4);
+  --field-focus: #3fd3e0;
+}
+.auth-card input, .auth-card select,
+.dialog input, .dialog select, .dialog textarea,
+.language-setting select,
+[data-theme='dark'] .auth-card input, [data-theme='dark'] .dialog input,
+[data-theme='dark'] .dialog select, [data-theme='dark'] .dialog textarea {
+  border: 1px solid var(--field-line);
+  background: var(--field-bg);
+  color: var(--field-text);
+  border-radius: 10px;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+.auth-card input { min-height: 46px; padding: 11px 13px; font-size: 15px; }
+.dialog input, .dialog select { min-height: 40px; }
+.auth-card input::placeholder, .dialog input::placeholder, .dialog textarea::placeholder { color: var(--field-placeholder); }
+.auth-card input:hover, .dialog input:hover, .dialog select:hover, .dialog textarea:hover {
+  border-color: var(--field-line-hover);
+  background: var(--field-bg-hover);
+}
+.auth-card input:focus, .auth-card select:focus, .dialog input:focus, .dialog select:focus, .dialog textarea:focus {
+  outline: none;
+  border-color: var(--field-focus);
+  box-shadow: 0 0 0 3px var(--field-ring);
+}
+.search, [data-theme='dark'] .search, .status-filter select, [data-theme='dark'] .status-filter select { border-color: var(--field-line); }
+.search:focus-within { outline: none; border-color: var(--field-focus); box-shadow: 0 0 0 3px var(--field-ring); }
+.search input::placeholder, [data-theme='dark'] .search input::placeholder { color: var(--field-placeholder); }
+/* Invalid fields keep their red outline over the hover and focus colours. */
+input[aria-invalid=true]:focus, textarea[aria-invalid=true]:focus { box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.25); }
+[data-theme='dark'] input[aria-invalid=true], [data-theme='dark'] textarea[aria-invalid=true] { border-color: #f0a191 !important; }
+
+/* ---- Delete button: white on #a64e3d is 5.6:1 (it was 4.3:1), in both themes. ---- */
+.danger, [data-theme='dark'] .danger { border-color: #a64e3d; background: #a64e3d; color: #fff; }
+.danger:hover, [data-theme='dark'] .danger:hover { border-color: #8f4133; background: #8f4133; }
+
+/* ---- First load: grey placeholders instead of zeros and "Nothing here right now". ---- */
+.skeleton { display: block; height: 10px; width: 55%; border-radius: 6px; background: rgba(41, 33, 56, 0.1); }
+[data-theme='dark'] .skeleton { background: rgba(255, 255, 255, 0.09); }
+.skeleton.wide { width: 85%; height: 14px; }
+.skeleton-num { display: inline-block; width: 2.2em; height: 0.9em; vertical-align: -2px; }
+.skeleton-card { display: grid; gap: 10px; padding: 16px 12px; }
+.skeleton-card:hover { transform: none; box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: skeleton-pulse 1.2s ease-in-out infinite; }
+}
+@keyframes skeleton-pulse { 50% { opacity: 0.45; } }
+
+/* ---- Load errors: the message and a "Try again" button on one bar. ---- */
+.error-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.error-bar .secondary { min-height: 32px; flex: none; }
+[data-theme='dark'] .error-bar { background: #3a2321; }
+
+/* ---- Long boards: on wide screens each lane scrolls on its own below a fixed heading, so 80 tasks
+   in "To do" no longer push "Done" thousands of pixels down. Phones keep one long page. ---- */
+@media (min-width: 801px) and (min-height: 560px) {
+  .lane { display: flex; flex-direction: column; max-height: max(480px, calc(100dvh - 150px)); }
+  .lane-heading { flex: none; }
+  /* position: relative keeps the cards' absolutely placed screen-reader labels inside the scroll area. */
+  .lane-cards { position: relative; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px -4px; padding: 0 6px 6px; scrollbar-width: thin; scrollbar-color: rgba(107, 62, 146, 0.35) transparent; }
+  .lane-cards:focus-visible { outline: 3px solid #0bbfce; outline-offset: -3px; }
+}
+
+/* ---- One clear keyboard focus ring for every button, link and select (WCAG 2.4.7 / 2.4.11):
+   3px, at least 3:1 against the page in both themes and on the dark top bar. Text fields use the
+   border-and-glow focus above instead. ---- */
+:is(a, button, select, summary, [tabindex]):focus-visible,
+.lang-toggle:focus-visible, .demo-button:focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+.topbar :is(a, button, select):focus-visible { outline-color: #3fd3e0; }

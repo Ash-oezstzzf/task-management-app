@@ -98,6 +98,8 @@ export const EN = {
   'board.refresh': 'Refresh tasks',
   'board.laneCount': '{count} tasks',
   'board.laneEmpty': 'Nothing here right now.',
+  'board.loading': 'Loading the board…',
+  'board.retry': 'Try again',
   'board.emptyTitle': 'No tasks match these filters',
   'board.emptyText': 'Try another search, or create a task for the team.',
   'board.emptyAction': 'Create a task',

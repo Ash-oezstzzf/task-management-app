@@ -75,4 +75,21 @@ test.describe('Working with tasks', () => {
     await page.reload();
     await expect(page.getByRole('heading', { name: title })).toBeHidden();
   });
+
+  test('when the task API is down, says so and recovers with Try again', async ({ signedIn: page }) => {
+    let failing = true;
+    await page.route('**/api/tasks', route => (failing ? route.fulfill({ status: 503, body: '{}' }) : route.fallback()));
+    await page.goto('/board');
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('Could not reach the task API');
+    // No "0 tasks" or "nothing here" while we don't know what is on the board.
+    await expect(page.locator('.lane-count')).toHaveCount(0);
+    await expect(page.getByText('No tasks match these filters')).toBeHidden();
+
+    failing = false;
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect(alert).toBeHidden();
+    await expect(page.locator('.board-panel')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('.lane-count')).toHaveCount(3);
+  });
 });

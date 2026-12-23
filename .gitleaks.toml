@@ -1,0 +1,19 @@
+# Secret scanning with gitleaks (MIT), run in CI by the "secrets" job in .github/workflows/ci.yml.
+# Starts from gitleaks' default rules and allows only the obvious fixtures below: values that exist
+# solely in tests, the throwaway CI database, or placeholder text in example files.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test fixtures, throwaway CI values and placeholders, never real credentials"
+paths = [
+  '''^backend/src/test/''',
+  '''^frontend/e2e/''',
+  '''^frontend/src/.*\.spec\.ts$''',
+  '''\.env\.example$''',
+]
+regexes = [
+  '''ci-e2e-only-[a-z-]+''',
+  '''replace-with-[a-z0-9-]+''',
+  '''test-only-[a-z0-9-]+''',
+]

@@ -27,6 +27,23 @@ jobs:
       - run: npm test --prefix frontend
       - run: npm run build --prefix frontend
 
+  secrets:
+    # Secret scanning over the whole git history with gitleaks (MIT), a pinned release checked
+    # against its published SHA-256. Allowed fixtures are listed in .gitleaks.toml.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks 8.30.1
+        run: |
+          curl -fsSLo gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+          rm gitleaks.tar.gz
+      - name: Scan the history for secrets
+        run: ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+
   e2e:
     # The real stack: Angular served by Spring Boot, backed by a throwaway PostgreSQL container.
     needs: verify

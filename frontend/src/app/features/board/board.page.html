@@ -9,16 +9,16 @@
   </div>
 
   <section class="stats" [attr.aria-label]="i18n.t('board.summary')">
-    <article class="stat-open"><span class="stat-icon" aria-hidden="true">↗</span><div><small>{{ i18n.t('board.stat.open') }}</small><strong>{{ store.openCount() }}</strong></div><span class="stat-note">{{ i18n.t('board.stat.openNote') }}</span></article>
-    <article class="stat-progress"><span class="stat-icon" aria-hidden="true">◷</span><div><small>{{ i18n.t('board.stat.progress') }}</small><strong>{{ store.inProgressCount() }}</strong></div><span class="stat-note">{{ i18n.t('board.stat.progressNote') }}</span></article>
-    <article class="stat-done"><span class="stat-icon" aria-hidden="true">✓</span><div><small>{{ i18n.t('board.stat.done') }}</small><strong>{{ store.doneCount() }}</strong></div><span class="stat-note">{{ i18n.t('board.stat.doneNote') }}</span></article>
+    <article class="stat-open"><span class="stat-icon" aria-hidden="true">↗</span><div><small>{{ i18n.t('board.stat.open') }}</small><strong>@if (store.loaded()) { {{ store.openCount() }} } @else if (store.loading()) { <span class="skeleton skeleton-num" aria-hidden="true"></span> } @else { <span aria-hidden="true">–</span> }</strong></div><span class="stat-note">{{ i18n.t('board.stat.openNote') }}</span></article>
+    <article class="stat-progress"><span class="stat-icon" aria-hidden="true">◷</span><div><small>{{ i18n.t('board.stat.progress') }}</small><strong>@if (store.loaded()) { {{ store.inProgressCount() }} } @else if (store.loading()) { <span class="skeleton skeleton-num" aria-hidden="true"></span> } @else { <span aria-hidden="true">–</span> }</strong></div><span class="stat-note">{{ i18n.t('board.stat.progressNote') }}</span></article>
+    <article class="stat-done"><span class="stat-icon" aria-hidden="true">✓</span><div><small>{{ i18n.t('board.stat.done') }}</small><strong>@if (store.loaded()) { {{ store.doneCount() }} } @else if (store.loading()) { <span class="skeleton skeleton-num" aria-hidden="true"></span> } @else { <span aria-hidden="true">–</span> }</strong></div><span class="stat-note">{{ i18n.t('board.stat.doneNote') }}</span></article>
   </section>
 
   <section class="board-panel" [attr.aria-busy]="store.loading()" aria-labelledby="board-heading">
     <div class="board-toolbar">
       <div>
         <p class="eyebrow">{{ i18n.t('board.team') }}</p>
-        <h2 id="board-heading">{{ i18n.t('board.heading') }} <span class="total-count">{{ store.visibleTasks().length }}</span></h2>
+        <h2 id="board-heading">{{ i18n.t('board.heading') }} @if (store.loaded()) { <span class="total-count">{{ store.visibleTasks().length }}</span> }</h2>
       </div>
       <div class="filters">
         <label class="search">
@@ -45,7 +45,15 @@
     </div>
 
     @if (store.error(); as key) {
-      <p class="error" role="alert">{{ i18n.t(key) }}</p>
+      <div class="error error-bar" role="alert">
+        <span>{{ i18n.t(key) }}</span>
+        @if (key === 'error.load') {
+          <button class="secondary" type="button" [disabled]="store.loading()" (click)="store.load()">{{ i18n.t('board.retry') }}</button>
+        }
+      </div>
+    }
+    @if (store.loading() && !store.loaded()) {
+      <p class="sr-only" role="status">{{ i18n.t('board.loading') }}</p>
     }
 
     <div class="board-columns">
@@ -54,10 +62,20 @@
         <section [class]="'lane lane-' + status.toLowerCase()" [attr.aria-labelledby]="'lane-' + status">
           <div class="lane-heading">
             <div><span class="lane-marker" aria-hidden="true"></span><h3 [id]="'lane-' + status">{{ i18n.status(status) }}</h3></div>
-            <span class="lane-count" [attr.aria-label]="i18n.t('board.laneCount', { count: tasks.length })">{{ tasks.length }}</span>
+            @if (store.loaded()) {
+              <span class="lane-count" [attr.aria-label]="i18n.t('board.laneCount', { count: tasks.length })">{{ tasks.length }}</span>
+            }
           </div>
-          @if (tasks.length) {
-            <div role="list">
+          @if (!store.loaded()) {
+            @if (store.loading()) {
+              <div class="lane-cards" aria-hidden="true">
+                @for (n of [1, 2]; track n) {
+                  <div class="task-card skeleton-card"><span class="skeleton"></span><span class="skeleton wide"></span><span class="skeleton"></span></div>
+                }
+              </div>
+            }
+          } @else if (tasks.length) {
+            <div class="lane-cards" role="list">
               @for (task of tasks; track task.id) {
                 <app-task-card
                   [task]="task"
@@ -73,7 +91,7 @@
       }
     </div>
 
-    @if (!store.loading() && store.visibleTasks().length === 0) {
+    @if (store.loaded() && !store.loading() && store.visibleTasks().length === 0) {
       <div class="empty-board">
         <span aria-hidden="true">✳</span><b>{{ i18n.t('board.emptyTitle') }}</b>
         <p>{{ i18n.t('board.emptyText') }}</p>

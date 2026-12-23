@@ -1,6 +1,7 @@
 package dev.portfolio.tasks.account;
 
 import dev.portfolio.tasks.web.AuditLog;
+import dev.portfolio.tasks.web.FailedLoginAlarm;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -26,6 +27,7 @@ public class AuthService {
     private final TokenIssuer tokens;
     private final MeterRegistry metrics;
     private final AuditLog audit;
+    private final FailedLoginAlarm alarm;
     private final HumanCheck humanCheck;
     private final EmailCodes codes;
     private final EmailDomains domains;
@@ -36,7 +38,7 @@ public class AuthService {
     private final String unknownUserHash;
 
     public AuthService(AppUserRepository users, PasswordEncoder passwords, TokenIssuer tokens, MeterRegistry metrics,
-                       AuditLog audit, HumanCheck humanCheck, EmailCodes codes, EmailDomains domains,
+                       AuditLog audit, FailedLoginAlarm alarm, HumanCheck humanCheck, EmailCodes codes, EmailDomains domains,
                        @Value("${LOGIN_LOCKOUT_THRESHOLD:5}") int lockoutThreshold,
                        @Value("${LOGIN_LOCKOUT_MINUTES:15}") int lockoutMinutes) {
         this.users = users;
@@ -44,6 +46,7 @@ public class AuthService {
         this.tokens = tokens;
         this.metrics = metrics;
         this.audit = audit;
+        this.alarm = alarm;
         this.humanCheck = humanCheck;
         this.codes = codes;
         this.domains = domains;
@@ -144,5 +147,6 @@ public class AuthService {
 
     private void fail() {
         metrics.counter("taskflow.auth.logins", "outcome", "failure").increment();
+        alarm.record();
     }
 }

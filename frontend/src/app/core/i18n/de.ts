@@ -100,6 +100,8 @@ export const DE: Record<TranslationKey, string> = {
   'board.refresh': 'Aufgaben aktualisieren',
   'board.laneCount': '{count} Aufgaben',
   'board.laneEmpty': 'Hier ist gerade nichts.',
+  'board.loading': 'Board wird geladen…',
+  'board.retry': 'Erneut versuchen',
   'board.emptyTitle': 'Keine Aufgaben für diese Filter',
   'board.emptyText': 'Versuche eine andere Suche oder lege eine Aufgabe für das Team an.',
   'board.emptyAction': 'Aufgabe anlegen',

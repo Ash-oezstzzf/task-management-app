@@ -73,6 +73,7 @@ Optional settings:
 
 - `API_DOCS_ENABLED=true` serves OpenAPI 3.1 and Swagger UI at `/swagger-ui/index.html` (off in production).
 - Rate limits: `AUTH_RATE_LIMIT_PER_MINUTE` (default 10), `API_RATE_LIMIT_PER_MINUTE` (120), `SIGNUP_RATE_LIMIT_PER_HOUR` (5).
+- `LOGIN_FAILURE_ALERT_THRESHOLD` (default 50): failed sign-ins across all accounts within five minutes that raise one `alert event=LOGIN_FAILURE_SPIKE` log line. See [SECURITY.md](SECURITY.md#watching-failed-sign-ins).
 - `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` switch on the Cloudflare Turnstile check on sign-up; without them it is off. See [SECURITY.md](SECURITY.md#operations).
 - `BREVO_API_KEY` and `MAIL_FROM` (a sender address verified in Brevo; `MAIL_FROM_NAME` defaults to Taskflow) switch on email codes: new accounts confirm their address with a 6-digit code, and "Forgot password?" appears on the sign-in page. Without them, sign-up signs straight in as before. For local development, `MAIL_LOG_ONLY=true` writes the emails to the log instead. `MAIL_RATE_LIMIT_PER_HOUR` (default 10) caps code requests per IP.
 - `BREACHED_PASSWORD_CHECK` (default `true`) refuses new passwords that appear in known data breaches, using the free Pwned Passwords range API (only a 5-character hash prefix leaves the server). Set it to `false` to work fully offline.
